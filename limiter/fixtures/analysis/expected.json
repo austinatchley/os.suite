@@ -1,0 +1,176 @@
+{
+ "_doc": "inputs frozen; values first written by the retired Python analysis; regenerate with python tools/regen_fixtures.py analysis; checked by osl_analyze --check fixtures/analysis",
+ "fs": 48000,
+ "gr_scale": 64.0,
+ "cases": {
+  "mix_edm": {
+   "item": "mix_edm",
+   "config": {},
+   "args": {
+    "latency": 35,
+    "onsets": [
+     0,
+     23225,
+     46451,
+     69677,
+     92903,
+     116129,
+     139354
+    ]
+   },
+   "expected": {
+    "lufs_in": -15.479453256528679,
+    "lufs_out": -15.710387706625554,
+    "tp_out": -0.6613686966908544,
+    "tp_ref16": -0.6633938626799998,
+    "sp_out": -0.6877236080405349,
+    "gr_max": 1.2469253540039062,
+    "gr_mean_active": 0.09220802178567042,
+    "tp_active_pct": 0.09444444444444444,
+    "tp_gr_max": 1.1387481689453125,
+    "image_wander": 0.015885059802820952,
+    "latency": 35.0,
+    "lufs_delta": -0.23093445009687485,
+    "gmod_lf": -25.42026019129161,
+    "gmod_hf": -45.68626325442036,
+    "punch": -0.2504374135470959
+   }
+  },
+  "kick_char0": {
+   "item": "src_kick",
+   "config": {
+    "character": 0.0
+   },
+   "args": {
+    "latency": 35,
+    "onsets": [
+     0,
+     23225,
+     46451,
+     69677,
+     92903,
+     116129,
+     139354
+    ]
+   },
+   "expected": {
+    "lufs_in": -10.708137847986608,
+    "lufs_out": -11.281595928444878,
+    "tp_out": -0.6547218397668466,
+    "tp_ref16": -0.6602470587483128,
+    "sp_out": -0.6602492147979173,
+    "gr_max": 2.29656982421875,
+    "gr_mean_active": 0.14935927750955058,
+    "tp_active_pct": 0.32916666666666666,
+    "tp_gr_max": 1.279998779296875,
+    "image_wander": 0.0,
+    "latency": 35.0,
+    "lufs_delta": -0.5734580804582698,
+    "gmod_lf": -15.301095335560442,
+    "gmod_hf": -48.3123847533772,
+    "punch": -0.4089645761823184
+   }
+  },
+  "hats_dual_mono": {
+   "item": "src_hats",
+   "config": {
+    "linker": {
+     "type": "dual_mono"
+    }
+   },
+   "args": {
+    "latency": 35
+   },
+   "expected": {
+    "lufs_in": -20.602991383908783,
+    "lufs_out": -20.728031485140825,
+    "tp_out": -1.6958519943873744,
+    "tp_ref16": -1.5811646703953464,
+    "sp_out": -1.7013793694184454,
+    "gr_max": 2.2860336303710938,
+    "gr_mean_active": 0.1051361114340436,
+    "tp_active_pct": 0.17638888888888887,
+    "tp_gr_max": 3.5654296875,
+    "image_wander": 0.28206491209425477,
+    "latency": 35.0,
+    "lufs_delta": -0.12504010123204168,
+    "gmod_lf": -24.675361903643626,
+    "gmod_hf": -40.84756462894126,
+    "punch": -0.2596959689988028
+   }
+  },
+  "sub41": {
+   "item": "probe_sub41",
+   "config": {},
+   "args": {
+    "latency": 35,
+    "onsets": [],
+    "probes": {
+     "sub_h3": [
+      123.0,
+      41.0
+     ],
+     "sub_imd": [
+      918.0,
+      1000.0
+     ]
+    }
+   },
+   "expected": {
+    "lufs_in": -5.329905812090312,
+    "lufs_out": -7.148794994993511,
+    "tp_out": -0.6465811564065183,
+    "tp_ref16": -0.6519017128787247,
+    "sp_out": -0.6521085314375895,
+    "gr_max": 2.3000030517578125,
+    "gr_mean_active": 2.2542071671884627,
+    "tp_active_pct": 0.10138888888888889,
+    "tp_gr_max": 0.7857742309570312,
+    "image_wander": 0.0,
+    "latency": 35.0,
+    "lufs_delta": -1.8188891829031997,
+    "gmod_lf": -30.70578447489059,
+    "gmod_hf": -70.17179884672738,
+    "punch": null,
+    "sub_h3": -52.64228285048353,
+    "sub_imd": -52.82400661769471
+   }
+  },
+  "smpte_softclip": {
+   "item": "probe_smpte",
+   "config": {
+    "tp": {
+     "type": "softclip_os"
+    }
+   },
+   "args": {
+    "latency": 55,
+    "onsets": [],
+    "probes": {
+     "smpte_imd": [
+      7120.0,
+      7000.0
+     ]
+    }
+   },
+   "expected": {
+    "lufs_in": -3.2471888745597024,
+    "lufs_out": -5.2189513451241085,
+    "tp_out": -0.654347744374024,
+    "tp_ref16": -0.6532171601370873,
+    "sp_out": -0.6797004691608446,
+    "gr_max": 2.3000030517578125,
+    "gr_mean_active": 2.2692762889253784,
+    "tp_active_pct": 0.09375,
+    "tp_gr_max": 0.9798431396484375,
+    "image_wander": 0.0,
+    "latency": 55.0,
+    "lufs_delta": -1.9717624705644061,
+    "gmod_lf": -35.428916367996706,
+    "gmod_hf": -67.21327238525694,
+    "punch": null,
+    "smpte_imd": -62.358465266218765
+   }
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+  "_doc": "Character 20: shaves peaks and keeps the mix up; loud-efficient, lets more sub ripple through.",
+  "character": 0.2,
+  "detector": {
+    "type": "bass_aware"
+  },
+  "linker": {
+    "type": "correlation"
+  },
+  "window": {
+    "type": "lf_tracked"
+  },
+  "release": {
+    "type": "one_pole"
+  },
+  "smoother": {
+    "type": "cascade",
+    "order": 3
+  }
+}
