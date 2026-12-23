@@ -151,7 +151,7 @@ WSL is Linux, so anything built inside it is a Linux binary: your DAW, Pro-L 2 a
 | Stereo Link | Auto (correlation, 50–100 %), Dual Mono, Full |
 | dev: smoother / release / window | Non-automatable A/B switches. Each change builds a new engine off the audio thread and swaps it in atomically |
 
-Latency is 35 samples (0.73 ms) at 48 kHz, 41 (0.93 ms) at 44.1 kHz and 59 (0.61 ms) at 96 kHz. The dev switches for the `true_peak` detector and the `softclip_os` TP stage add 10 and 20 samples.
+Latency is 35 samples (0.73 ms) at 48 kHz, 41 (0.93 ms) at 44.1 kHz and 59 (0.61 ms) at 96 kHz. The dev switches for the `true_peak` detector and the `softclip_os` TP stage add 10 and 20 samples. Bypassing the plugin in the DAW keeps the same delay, so before and after stay in time.
 
 ## Presets and A/B
 

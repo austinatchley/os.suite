@@ -8,6 +8,7 @@
 #include "osl/Dither.h"
 #include "osl/Limiter.h"
 #include "osl/Meters.h"
+#include "BypassDelay.h"
 #include "OutputStage.h"
 #include "Presets.h"
 #include "ui/ABCompare.h"
@@ -27,7 +28,9 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported(const BusesLayout&) const override;
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;  // delayed by the latency
     using AudioProcessor::processBlock;
+    using AudioProcessor::processBlockBypassed;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -88,6 +91,7 @@ private:
     // The parts of processBlock (audio thread)
     void adoptPendingEngine();
     void applyLiveParams();
+    void limit(float* left, float* right, int frames);
     void meterInput(const juce::AudioBuffer<float>&);
     void meterLimiter(const float* left, const float* right, int frames);
     void applyOutputStage(float* left, float* right, int frames);
@@ -98,6 +102,8 @@ private:
     double sampleRate_ = 48000;
     int maxBlock_ = 512;
     OutputStage outputStage_;
+    BypassDelay bypassDelay_;
+    juce::AudioBuffer<float> unheard_;  // what the limiter makes while bypassed
     osl::Dither dither_;
     osl::LoudnessMeter loudness_;
     osl::TruePeakMeter truePeak_;
