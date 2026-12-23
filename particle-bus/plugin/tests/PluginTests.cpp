@@ -1,11 +1,12 @@
 // Checks the plugin's processor against the engine it wraps.
-//   pbus_plugin_tests [editor.png]
+//   pbus_plugin_tests [folder for pictures of the editor [music.wav]]
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include <cstdio>
 #include <random>
 
-#include "../Source/PluginProcessor.h"
+#include "../Source/PluginEditor.h"
+#include "osl/offline/AudioFile.h"
 
 namespace {
 
@@ -144,15 +145,57 @@ void testLatencyAndBypass() {
     check(largestDifference(noise(), bypassed, latency) <= 0.0f, "bypass is the input, delayed by the latency");
 }
 
-void drawEditor(const juce::File& file) {
-    ParticleBusProcessor processor;
-    processor.prepareToPlay(kSampleRate, kBlock);
-    run(processor);
-    const std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
-    const auto image = editor->createComponentSnapshot(editor->getLocalBounds(), true, 2.0f);
+void savePicture(ParticleBusEditor& editor, const juce::File& file) {
+    const auto image = editor.createComponentSnapshot(editor.getLocalBounds(), true, 2.0f);
     file.deleteFile();
     juce::FileOutputStream stream(file);
-    check(juce::PNGImageFormat().writeImageToStream(image, stream), "the editor draws");
+    check(juce::PNGImageFormat().writeImageToStream(image, stream), file.getFileName().toRawUTF8());
+}
+
+// Plays music (or noise) through a preset with the editor open, and draws the panel and the tuning table.
+void drawEditor(const juce::File& folder, int preset, const char* musicPath) {
+    ParticleBusProcessor processor;
+    processor.setCurrentProgram(preset);
+    processor.prepareToPlay(kSampleRate, kBlock);
+    juce::AudioBuffer<float> audio = noise();
+    if (musicPath != nullptr) {
+        const auto music = osl::readAudio(musicPath);
+        audio.setSize(2, static_cast<int>(music.frames()));
+        for (int channel = 0; channel < 2; ++channel)
+            for (int i = 0; i < audio.getNumSamples(); ++i)
+                audio.setSample(channel, i, music.samples[static_cast<size_t>(i * music.channels + channel)]);
+    }
+    audio.applyGain(0.6f / audio.getMagnitude(0, audio.getNumSamples()));
+    const std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
+    auto& panel = dynamic_cast<ParticleBusEditor&>(*editor);
+    juce::MidiBuffer midi;
+    for (int start = 0, blocks = 0; start + kBlock <= audio.getNumSamples() * 6 / 10; start += kBlock) {
+        juce::AudioBuffer<float> block(audio.getArrayOfWritePointers(), 2, start, kBlock);
+        processor.processBlock(block, midi);
+        if (++blocks % 6 == 0)
+            panel.refresh();
+    }
+    const juce::String name = processor.getProgramName(preset).replaceCharacter(' ', '-').toLowerCase();
+    savePicture(panel, folder.getChildFile("panel-" + name + ".png"));
+    panel.showTuning(true);
+    savePicture(panel, folder.getChildFile("tuning-" + name + ".png"));
+
+    const auto before = juce::Time::getMillisecondCounterHiRes();
+    for (int i = 0; i < 30; ++i) {
+        panel.refresh();
+        panel.createComponentSnapshot(panel.getLocalBounds(), true, 2.0f);
+    }
+    std::printf("      %.1f ms to draw everything at 2x\n", (juce::Time::getMillisecondCounterHiRes() - before) / 30);
+
+    view::ParticleField field;
+    field.setSize(350, 330);
+    const auto start = juce::Time::getMillisecondCounterHiRes();
+    for (int i = 0; i < 60; ++i) {
+        field.advance({{{0.8f, 1}, {0.8f, 2}, {0.8f, 0}}}, 1);
+        field.createComponentSnapshot(field.getLocalBounds(), true, 2.0f);
+    }
+    std::printf("      %.1f ms per frame of the particle field at 2x\n",
+                (juce::Time::getMillisecondCounterHiRes() - start) / 60);
 }
 
 }  // namespace
@@ -165,7 +208,9 @@ int main(int argc, char** argv) {
     testStateRoundTrip();
     testLatencyAndBypass();
     if (argc > 1)
-        drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]));
+        for (int preset = 0; preset < 2; ++preset)
+            drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]), preset,
+                       argc > 2 ? argv[2] : nullptr);
     std::printf(failures > 0 ? "%d FAILED\n" : "all passed\n", failures);
     return failures > 0 ? 1 : 0;
 }

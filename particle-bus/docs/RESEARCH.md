@@ -36,8 +36,11 @@ From [the picture in Cradle's guide](https://support.cradle.app/hc/en-us/article
   gain-reduction meters with a target box each, limiter, output. EQ, Amount and limiter each have an on/off button.
 - **Input target:** about −1 to −8 dBFS, centred near −4. This is estimated from the picture: the limiter's −4.8 dB
   mark gives the scale, if both meters share it. It agrees with the reported −3 to −5 dBFS.
-- **Reduction targets:** almost nothing in the highs, and about twice as much in the mids as in the lows. The picture
-  has no scale, so we don't know the values in dB.
+- **Reduction targets:** almost nothing in the highs, and about twice as much in the mids as in the lows. A second
+  screenshot ([Everything Recording](https://everythingrecording.com/god-complex-cradles-the-god-particle-review/))
+  has readings next to its meters, which gives a scale: about 3.5 to 4.5 dB in the mids, 1.5 to 3 dB in the lows and
+  0 to 1 dB in the highs. A box fills with light when the reading is inside.
+- **Around the Amount dial**, particles react to the audio.
 
 ## The Ozone 4 preset
 
@@ -141,6 +144,8 @@ Gain of a centred sine at Amount 100, in dB, by input peak:
 | Limiter: ceiling −0.6 dBTP, Character 50 | | os.limiter's defaults |
 | Limiter | off | our workflow: export as 32-bit float, then os.limiter in the master project |
 | Limiter drive | 0 dB | our choice; the original uses 5 dB (measured) |
+| Reduction targets | mid 3.4 to 4.5 dB, high 0 to 1 dB | estimated from the screenshot |
+| Reduction target, low | 0.4 to 1.4 dB | guess: our low band compresses less and saturates more, so the original's box can't apply |
 | Input target | −8 to −1 dBFS peak | estimated from the picture; −5 to −3 was reported |
 
 ## The Drum Bus preset

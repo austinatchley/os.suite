@@ -6,7 +6,7 @@
 
 namespace {
 
-const std::set<std::string> kSwitches{"limiter", "match_loudness", "detect_centre"};
+const std::set<std::string> kSwitches{"amount_on", "limiter", "match_loudness", "detect_centre"};
 const std::set<std::string> kKeptWhenLoadingPresets{"input", "output", "match_loudness"};
 
 // "low_peak_threshold" -> "Low peak threshold"
@@ -35,6 +35,14 @@ juce::String unitOf(const std::string& id) {
     return "dB";
 }
 
+// As few decimals as the value needs, signed where it is a gain
+juce::String valueText(float x, const juce::String& unit) {
+    const float size = std::abs(x);
+    if (unit == "%" || unit == "Hz" || (unit == "ms" && size >= 10))
+        return juce::String(juce::roundToInt(x));
+    return juce::String(x, unit.isEmpty() ? 2 : 1);
+}
+
 juce::NormalisableRange<float> rangeOf(const std::string& id, double lowest, double highest) {
     juce::NormalisableRange<float> range(static_cast<float>(lowest), static_cast<float>(highest));
     if (isTime(id) || unitOf(id) == "Hz")
@@ -55,7 +63,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParticleBusProcessor::create
         }
         const juce::String unit = unitOf(id);
         const auto attributes = juce::AudioParameterFloatAttributes().withLabel(unit).withStringFromValueFunction(
-            [](float x, int) { return juce::String(x, std::abs(x) >= 100 ? 0 : 2); });
+            [unit](float x, int) { return valueText(x, unit); });
         layout.add(std::make_unique<juce::AudioParameterFloat>(
             parameterId, displayName(id), rangeOf(id, lowest, highest), static_cast<float>(value), attributes));
     });
@@ -112,6 +120,8 @@ void ParticleBusProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     meters.inputDb.raise(engine_.inputPeakDb());
     for (int band = 0; band < pbus::kBands; ++band)
         meters.bandReductionDb[band].raise(engine_.bandReductionDb(band));
+    for (int band = 0; band < pbus::kBands; ++band)
+        meters.bandLevelDb[band].raise(engine_.bandLevelDb(band));
     meters.limiterDb.raise(engine_.limiterReductionDb());
     meters.truePeakStageDb.raise(engine_.truePeakReductionDb());
     meters.loudnessDifferenceDb.store(static_cast<float>(engine_.loudnessDifferenceDb()));
@@ -174,6 +184,17 @@ void ParticleBusProcessor::setCurrentProgram(int index) {
         auto* parameter = parameters.getParameter(id);
         parameter->setValueNotifyingHost(parameter->convertTo0to1(static_cast<float>(value)));
     });
+}
+
+bool ParticleBusProcessor::isPresetModified() const {
+    bool modified = false;
+    pbus::Settings wanted = presets_[static_cast<size_t>(currentPreset_)].settings;
+    pbus::visitSettings(wanted, [&](const std::string& id, double value, double lowest, double highest) {
+        const double current = static_cast<double>(parameters.getRawParameterValue(id)->load());
+        if (kKeptWhenLoadingPresets.count(id) == 0 && std::abs(current - value) > 1e-4 * (highest - lowest))
+            modified = true;
+    });
+    return modified;
 }
 
 void ParticleBusProcessor::getStateInformation(juce::MemoryBlock& destination) {

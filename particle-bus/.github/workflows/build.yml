@@ -42,7 +42,7 @@ jobs:
         run: |
           cmake -S plugin -B plugin/build -G Ninja
           cmake --build plugin/build --target ParticleBus_VST3 pbus_plugin_tests
-          xvfb-run -a plugin/build/pbus_plugin_tests_artefacts/Release/pbus_plugin_tests editor.png
+          xvfb-run -a plugin/build/pbus_plugin_tests_artefacts/Release/pbus_plugin_tests .
       - name: pluginval (strictness 10)
         run: |
           curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip

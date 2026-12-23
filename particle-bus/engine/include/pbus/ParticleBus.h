@@ -22,7 +22,8 @@ public:
         maxBlock_ = std::max(1, maxBlock);
         limiter_.prepare(sampleRate, maxBlock_, limiterConfig(settings));
         unlimitedDelay_.prepare(limiter_.latency());
-        match_.prepare(sampleRate);
+        for (auto& match : matches_)
+            match.prepare(sampleRate);
         for (auto* buffers : {&input_, &limited_})
             for (auto& channel : *buffers)
                 channel.assign(static_cast<size_t>(maxBlock_), 0.0f);
@@ -33,6 +34,7 @@ public:
         inputGain_ = inputGainTarget_;
         outputGain_ = outputGainTarget_;
         limitedShare_ = limitedShareTarget_;
+        matchGain_ = 1;
         resetMeters();
     }
 
@@ -48,6 +50,7 @@ public:
         outputGainTarget_ = osl::dbToGain(std::min(0.0, settings.outputDb));
         limitedShareTarget_ = settings.limiterOn > 0.5 ? 1 : 0;
         matching_ = settings.matchLoudness > 0.5;
+        match_ = settings.amountOn > 0.5 ? 1 : 0;
     }
 
     // Stereo, in place, any number of frames. `left` and `right` may be the same buffer (mono).
@@ -61,12 +64,14 @@ public:
 
     // ---- readouts ----
     double bandReductionDb(int band) const { return bandReductionDb_[static_cast<size_t>(band)]; }  // largest
+    double bandLevelDb(int band) const { return bandLevelDb_[static_cast<size_t>(band)]; }          // highest
     double limiterReductionDb() const { return limitedShareTarget_ > 0 ? limiter_.maxGr() : 0.0; }
     double truePeakReductionDb() const { return limitedShareTarget_ > 0 ? limiter_.maxTpGr() : 0.0; }
     double inputPeakDb() const { return osl::gainToDb(std::max(inputPeak_, 1e-10)); }  // after Input: see the target
-    double loudnessDifferenceDb() const { return match_.differenceDb(); }              // output minus input
+    double loudnessDifferenceDb() const { return matches_[match_].differenceDb(); }    // output minus input
     void resetMeters() {
         bandReductionDb_ = {};
+        bandLevelDb_.fill(-200);
         inputPeak_ = 0;
         limiter_.resetMeters();
     }
@@ -127,6 +132,8 @@ private:
         for (int band = 0; band < kBands; ++band) {
             double& largest = bandReductionDb_[static_cast<size_t>(band)];
             largest = std::max(largest, character_.reductionDb(band));
+            double& loudest = bandLevelDb_[static_cast<size_t>(band)];
+            loudest = std::max(loudest, character_.levelDb(band));
         }
     }
 
@@ -139,9 +146,10 @@ private:
         const double l = blend(static_cast<double>(left[i]), static_cast<double>(limited_[0][n]), limitedShare_);
         const double r = blend(static_cast<double>(right[i]), static_cast<double>(limited_[1][n]), limitedShare_);
         outputGain_ = osl::glide(outputGain_, outputGainTarget_, glideCoef_);
-        match_.pushInput(static_cast<double>(input_[0][n]), static_cast<double>(input_[1][n]));
-        const double matchGain = match_.pushOutput(l, r);
-        const double gain = outputGain_ * (matching_ ? matchGain : 1.0);
+        matches_[match_].pushInput(static_cast<double>(input_[0][n]), static_cast<double>(input_[1][n]));
+        const double wantedMatchGain = matches_[match_].pushOutput(l, r);
+        matchGain_ = osl::glide(matchGain_, matching_ ? wantedMatchGain : 1.0, glideCoef_);
+        const double gain = outputGain_ * matchGain_;
         left[i] = static_cast<float>(l * gain);
         if (right != left)
             right[i] = static_cast<float>(r * gain);
@@ -160,9 +168,11 @@ private:
     osl::Limiter limiter_;
     osl::DelayLine unlimitedDelay_;  // keeps the signal without limiter in time with the one with it
     std::array<std::vector<float>, 2> input_, limited_;
-    LoudnessMatch match_;
+    std::array<LoudnessMatch, 2> matches_;  // with Amount off and on: each remembers its loudness, so that
+    size_t match_ = 1;                      // switching between them compares fairly at once
+    double matchGain_ = 1;
 
-    Bands bandReductionDb_{};
+    Bands bandReductionDb_{}, bandLevelDb_{};
     double inputPeak_ = 0;
 };
 

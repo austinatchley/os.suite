@@ -22,7 +22,7 @@ public:
     void configure(const Settings& settings, double sampleRate) {
         for (auto& split : splits_)
             split.configure(settings, sampleRate);
-        amountTarget_ = std::clamp(settings.amount / 100, 0.0, 2.0);
+        amountTarget_ = settings.amountOn > 0.5 ? std::clamp(settings.amount / 100, 0.0, 2.0) : 0;
         for (size_t i = 0; i < kBands; ++i) {
             const BandSettings& band = settings.bands[i];
             compressors_[i].configure(settings, band, sampleRate);
@@ -61,6 +61,7 @@ public:
         right = rightBands[0] + rightBands[1] + rightBands[2];
     }
 
+    double levelDb(int band) const { return compressors_[static_cast<size_t>(band)].levelDb(); }
     double reductionDb(int band) const { return compressors_[static_cast<size_t>(band)].reductionDb(); }
 
 private:

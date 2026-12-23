@@ -44,6 +44,7 @@ public:
         power_ = 0;
         compressor_.reset();
         peakStage_.reset();
+        levelDb_ = -200;
         reductionDb_ = 0;
     }
 
@@ -54,14 +55,15 @@ public:
         const double peak = detectCentre_ ? std::abs(centre) : std::max(std::abs(left), std::abs(right));
         power_ = osl::glide(power_, power, rmsCoef_);
 
-        const double levelDb = 10 * std::log10(2 * power_ + 1e-20);
-        const double compressionDb = compressor_.process(std::max(0.0, levelDb - thresholdDb_) * slope_);
+        levelDb_ = 10 * std::log10(2 * power_ + 1e-20);
+        const double compressionDb = compressor_.process(std::max(0.0, levelDb_ - thresholdDb_) * slope_);
         const double leftOverDb = 20 * std::log10(peak + 1e-10) - compressionDb;
         const double peakDb = peakStage_.process(std::max(0.0, leftOverDb - peakThresholdDb_) * peakSlope_);
         reductionDb_ = compressionDb + peakDb;
         return reductionDb_;
     }
 
+    double levelDb() const { return levelDb_; }  // RMS, of what the band is measured on
     double reductionDb() const { return reductionDb_; }
 
 private:
@@ -73,6 +75,7 @@ private:
     double rmsCoef_ = 0;
     double power_ = 0;
     Ballistics compressor_, peakStage_;
+    double levelDb_ = -200;
     double reductionDb_ = 0;
 };
 

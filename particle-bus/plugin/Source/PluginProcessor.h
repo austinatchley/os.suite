@@ -4,6 +4,8 @@
 #include <atomic>
 #include <vector>
 
+#include <Presets.h>  // os.limiter's: ABCompare
+
 #include "osl/Meters.h"
 #include "pbus/ParticleBus.h"
 
@@ -59,6 +61,7 @@ public:
     struct Meters {
         Peak inputDb{-100};  // after Input: compare with the target
         Peak bandReductionDb[pbus::kBands]{Peak(0), Peak(0), Peak(0)};
+        Peak bandLevelDb[pbus::kBands]{Peak(-100), Peak(-100), Peak(-100)};
         Peak limiterDb{0}, truePeakStageDb{0};
         Peak outputTruePeakDb{-100};
         std::atomic<float> shortTermLufs{-100}, integratedLufs{-100}, loudnessDifferenceDb{0};
@@ -67,6 +70,10 @@ public:
     Meters meters;
 
     juce::AudioProcessorValueTreeState parameters;
+    ABCompare abCompare{parameters};
+
+    bool isPresetModified() const;  // the values differ from the current preset's
+    double sampleRate() const { return getSampleRate() > 0 ? getSampleRate() : 48000; }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();

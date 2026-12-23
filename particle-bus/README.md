@@ -3,6 +3,8 @@
 A mix-bus processor in the spirit of Cradle's The God Particle, built to be the **last plugin on the mix
 bus**. It also works on a drum bus. It's a prototype: the engine works, but nobody has tuned the sound by ear yet.
 
+![The Master preset playing](docs/panel.png)
+
 ```
 Input → 3-band EQ → character stage (Amount) → limiter → Output, loudness match
 ```
@@ -39,14 +41,17 @@ CI also builds the Windows version: open a run under **Actions** and download `o
 
 To listen:
 
-1. Put it last on the master bus and pick **Master**. Leave the limiter off if the mix goes to a separate master
-   project with os.limiter at the end, and export it as **32-bit float**. Peaks above 0 dBFS then survive.
-2. Turn **Input** until the input meter peaks inside its box in the loudest part.
-3. Switch on **Match loudness to input**, then compare Amount 0 with 100. The
-   matching is slow: wait about 20 seconds after each change before you judge.
-   Without matching, the louder one nearly always seems better.
-4. Everything a preset sets is in the list at the bottom. Turning those values is the tuning.
-5. Switch the matching **off** before you export.
+1. Put it last on the mix bus and pick **MASTER**. Leave the limiter off if the mix goes to a separate master project
+   with os.limiter at the end.
+2. Play the loudest part. Turn the **input level** until the box on the input meter lights up. The line at the bottom
+   says how far off you are.
+3. Switch on **MATCH LOUDNESS** and let about 20 seconds play with Amount on, and again with it off. From then on,
+   **AMOUNT ON/OFF** is a fair before and after. Without matching, the louder one nearly always seems better.
+4. Set **Amount** by ear. If a compression meter misses its box, use the tone knobs or fix the mix.
+5. **TUNING** opens a table with every value the preset sets.
+6. Switch the matching **off** and export as **32-bit float**. Peaks above 0 dBFS then survive.
+
+The look comes from os.limiter: its theme, fonts and widgets are used from the pinned commit, not copied.
 
 ## The command-line renderer
 

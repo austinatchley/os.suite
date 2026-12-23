@@ -218,6 +218,33 @@ TEST_CASE("loudness matching holds the output at the input's loudness") {
     }
 }
 
+TEST_CASE("Amount off sounds like Amount 0, and each state remembers its matched loudness") {
+    pbus::Settings on;
+    pbus::Settings off = on;
+    off.amountOn = 0;
+    pbus::Settings zero = on;
+    zero.amount = 0;
+    const Audio input = sine(700, -30, 6, 48000);
+    CHECK(largestDifference(processed(input, off).left, processed(input, zero).left) == 0);
+
+    on.matchLoudness = 1;
+    off.matchLoudness = 1;
+    pbus::ParticleBus engine;
+    engine.prepare(48000, 512, on);
+    const auto lastTenthDb = [&](const pbus::Settings& settings, double seconds) {
+        engine.configure(settings);
+        Audio audio = sine(700, -30, seconds, 48000);
+        engine.process(audio.left.data(), audio.right.data(), audio.frames());
+        double power = 0;
+        for (size_t i = audio.left.size() - 4800; i < audio.left.size(); ++i)
+            power += static_cast<double>(audio.left[i]) * static_cast<double>(audio.left[i]);
+        return 10 * std::log10(2 * power / 4800);
+    };
+    CHECK(std::abs(lastTenthDb(on, 30) + 30) < 0.2);
+    CHECK(std::abs(lastTenthDb(off, 0.5) + 30) < 0.2);
+    CHECK(std::abs(lastTenthDb(on, 0.5) + 30) < 0.2);  // half a second after switching back
+}
+
 TEST_CASE("the presets stay inside the ranges of the settings") {
     for (auto preset : pbus::factoryPresets())
         pbus::visitSettings(preset.settings, [&](const std::string& name, double value, double lowest, double highest) {

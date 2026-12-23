@@ -17,6 +17,16 @@ else()
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/OsLimiter.cmake)
 
+# The look is os.limiter's own: its theme, widgets and fonts, from the pinned commit
+set(OSL_PLUGIN ${oslimiter_SOURCE_DIR}/plugin)
+juce_add_binary_data(OslFonts SOURCES
+  ${OSL_PLUGIN}/Resources/fonts/Inter-Regular.ttf ${OSL_PLUGIN}/Resources/fonts/Inter-SemiBold.ttf
+  ${OSL_PLUGIN}/Resources/fonts/JetBrainsMono-Regular.ttf ${OSL_PLUGIN}/Resources/fonts/JetBrainsMono-Bold.ttf)
+set_target_properties(OslFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(os_limiter_look INTERFACE)
+target_include_directories(os_limiter_look SYSTEM INTERFACE ${OSL_PLUGIN}/Source ${OSL_PLUGIN}/Source/ui)
+target_link_libraries(os_limiter_look INTERFACE OslFonts)
+
 set(PLUGIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginProcessor.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginEditor.cpp)
 set(PLUGIN_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/Source ${CMAKE_CURRENT_SOURCE_DIR}/../engine/include)
 
@@ -34,7 +44,7 @@ juce_add_plugin(ParticleBus
 target_sources(ParticleBus PRIVATE ${PLUGIN_SOURCES})
 target_include_directories(ParticleBus PRIVATE ${PLUGIN_INCLUDES})
 target_compile_definitions(ParticleBus PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(ParticleBus PRIVATE os_limiter juce::juce_audio_utils
+target_link_libraries(ParticleBus PRIVATE os_limiter os_limiter_look juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
 # Checks the processor against the engine. With a file name it also draws the editor to a PNG.
@@ -43,5 +53,5 @@ target_sources(pbus_plugin_tests PRIVATE tests/PluginTests.cpp ${PLUGIN_SOURCES}
 target_include_directories(pbus_plugin_tests PRIVATE ${PLUGIN_INCLUDES})
 target_compile_definitions(pbus_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
   JUCE_STANDALONE_APPLICATION=1 JucePlugin_Name="os.particle-bus" JucePlugin_VersionString="${PROJECT_VERSION}")
-target_link_libraries(pbus_plugin_tests PRIVATE os_limiter juce::juce_audio_utils
+target_link_libraries(pbus_plugin_tests PRIVATE os_limiter os_limiter_look juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags)
