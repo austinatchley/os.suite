@@ -1,13 +1,14 @@
-# os.suite
+# The website
 
 The landing page for [os.particle-bus](https://github.com/austinatchley/os.particle-bus) and
 [os.limiter](https://github.com/austinatchley/os.limiter). Plain HTML, CSS and JavaScript, with no build step.
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8000 --directory site
 ```
 
-Then open http://localhost:8000. To host it, choose **Settings > Pages > Deploy from a branch**, `main`, `/ (root)`.
+Then open http://localhost:8000. It is not online yet. GitHub Pages can only publish from the top folder or `docs`, so hosting
+it from here takes a small workflow that uploads `site`.
 
 ## What to update when the plugins change
 

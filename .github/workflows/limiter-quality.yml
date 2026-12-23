@@ -1,11 +1,17 @@
-name: quality
-# DSP quality checks from issue #12: strict warnings as errors, and the engine tests (block-size
+name: limiter-quality
+# DSP quality checks from austinatchley/os.limiter#12: strict warnings as errors, and the engine tests (block-size
 # invariance, zero allocation, hostile input, sample rates) under AddressSanitizer + UBSan.
 on:
   push:
     branches: [main]
+    paths: ["limiter/**", ".github/workflows/limiter-quality.yml"]
   pull_request:
+    paths: ["limiter/**", ".github/workflows/limiter-quality.yml"]
   workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: limiter
 
 jobs:
   format:

@@ -1,13 +1,19 @@
-name: build
+name: limiter
 on:
   push:
     branches: [main]
+    paths: ["limiter/**", ".github/workflows/limiter.yml"]
   pull_request:
+    paths: ["limiter/**", ".github/workflows/limiter.yml"]
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: limiter
 
 jobs:
   linux:
@@ -91,4 +97,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: os-limiter-windows
-          path: dist
+          path: limiter/dist

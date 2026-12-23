@@ -12,7 +12,7 @@ This review answers "is the DSP code well structured, and how do we know?" Each 
 | Ceiling and finiteness under random automation | `test_ceiling.cpp` | -0.77 dBTP |
 | **Hostile input**: NaN/inf bursts, DC +6 dBFS, square +12 dBFS, denormals, silence | `test_ceiling.cpp`, `test_properties.py` | new; found and fixed the NaN bug below |
 | **Sample rates** 44.1 to 192 kHz: reported latency = measured delay; ceiling holds | `test_latency.cpp`, `test_ceiling.cpp` | new; passes |
-| **AddressSanitizer + UBSan**: `osl_tests` and every component variant on a corpus mix | `.github/workflows/quality.yml` | new; found and fixed one UB |
+| **AddressSanitizer + UBSan**: `osl_tests` and every component variant on a corpus mix | `.github/workflows/limiter-quality.yml` | new; found and fixed one UB |
 | **Strict warnings as errors** (GCC `-Wall -Wextra -Wconversion -Wshadow -Wdouble-promotion`) | `-DOSL_WERROR=ON`, quality workflow | new; 18 warnings fixed, none changed output |
 | 16x true peak <= ceiling on the corpus grid | `tests/test_ceiling_corpus.py` (#1) | |
 | Plugin vs engine parity, pluginval strictness 10 | `tests/test_plugin.py`, CI | |

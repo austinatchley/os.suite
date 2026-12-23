@@ -1,11 +1,19 @@
-name: build
+name: particle-bus
 on:
   push:
+    branches: [main]
+    paths: ["particle-bus/**", ".github/workflows/particle-bus.yml"]
+  pull_request:
+    paths: ["particle-bus/**", ".github/workflows/particle-bus.yml"]
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: particle-bus
 
 jobs:
   linux:
@@ -75,4 +83,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: os-particle-bus-windows
-          path: dist
+          path: particle-bus/dist

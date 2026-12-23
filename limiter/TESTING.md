@@ -33,7 +33,7 @@ python tools/regen_fixtures.py references        # after an intended change only
 pluginval --strictness-level 10 --validate-in-process "plugin/build/.../os-limiter.vst3"
 ```
 
-CI (`.github/workflows/build.yml`) runs on every pull request and push to main. The Linux job builds
+CI (`.github/workflows/limiter.yml`) runs on every pull request and push to main. The Linux job builds
 the engine and plugin, runs `osl_tests`, the whole pytest suite (a test whose program is not built
 fails) and pluginval at strictness 10. The Windows job builds with
 MSVC, runs `osl_tests` and the plugin self-test, and uploads the `os-limiter-windows` artifact.
