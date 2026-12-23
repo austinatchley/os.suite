@@ -1,0 +1,63 @@
+# os.particle-bus
+
+A mix-bus processor in the spirit of Cradle's The God Particle, built to be the **last plugin on the master
+bus**. It also works on a drum bus. It's a prototype: the engine works, but the sound hasn't been tuned by ear yet.
+
+```
+Input → 3-band EQ → character stage (Amount) → limiter → Output, loudness match
+```
+
+- **Character stage:** three bands of parallel compression and saturation, and a wider top. Amount goes from 0 to 200 %.
+- **Limiter:** [os.limiter](https://github.com/austinatchley/os.limiter) with its true-peak stage. On by default.
+  Switching it off doesn't change the latency (0.7 ms at 48 kHz).
+- **Loudness match:** turns the output down to the loudness of the input, so comparisons are fair. Off by default.
+  Nothing after the limiter can turn the level up.
+- **Presets:** *Master* (the default) and *Drum Bus*. They are two sets of values for the same engine.
+
+This is an independent project, not affiliated with Cradle or Jaycen Joshua. It isn't a copy of their plugin.
+
+## Where the values come from
+
+Every setting can be changed, and [docs/RESEARCH.md](docs/RESEARCH.md) says which values were read from a source,
+reported by someone, or guessed. In short: Master starts from an Ozone 4 preset that Jaycen Joshua posted, and
+**all the Drum Bus values are guesses**.
+
+## Input level matters
+
+The compressor thresholds are fixed, so the result depends on how hot the input is. Set Input so that the mix
+**peaks between −5 and −3 dBFS** (Master) or −6 and −3 dBFS (Drum Bus). `pbus_render` prints the peak and the target.
+
+## Build and try
+
+You need CMake and a C++17 compiler. os.limiter's headers are fetched at a pinned commit
+([cmake/OsLimiter.cmake](cmake/OsLimiter.cmake)).
+
+```bash
+cmake -S engine -B engine/build
+cmake --build engine/build --config Release
+```
+
+```bash
+engine/build/pbus_render mix.wav out.wav match_loudness=1
+engine/build/pbus_render drums.wav out.wav --preset "Drum Bus" amount=80 limiter_drive=3
+engine/build/pbus_render --settings
+```
+
+On Windows the programs are in `engine/build/Release`.
+
+## Tests
+
+```bash
+engine/build/pbus_tests
+pip install numpy scipy soundfile pytest
+python -m pytest tests
+```
+
+## Layout
+
+| Folder | What it holds |
+|---|---|
+| `engine/include/pbus` | The DSP. Start with `ParticleBus.h` (the chain) and `Settings.h` (every value) |
+| `engine/tools`, `engine/tests` | The command-line renderer and the C++ tests |
+| `kit` | Measures any mix-bus plugin from the outside: a test file and its analysis |
+| `tests` | Python checks of the sound: true-peak ceiling, drums, and the kit itself |

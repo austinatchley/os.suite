@@ -1,0 +1,64 @@
+"""The kit must recover settings we know: it measures our own engine, limiter off."""
+import os
+import sys
+
+import pytest
+
+import engine
+
+sys.path.insert(0, os.path.join(engine.ROOT, "kit"))
+import kit  # noqa: E402
+
+CLEAN = ["low_saturation=0", "mid_saturation=0", "high_saturation=0",
+         "low_peak_threshold=24", "mid_peak_threshold=24", "high_peak_threshold=24"]
+
+
+@pytest.fixture(scope="module")
+def measure(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("kit")
+    reference, render, done = str(folder / "kit.wav"), str(folder / "render.wav"), {}
+    kit.make(reference)
+
+    def run(*settings):
+        if settings not in done:
+            engine.render_file(reference, render, "limiter=0", *settings)
+            done[settings] = kit.analyze(reference, render)
+        return done[settings]
+    return run
+
+
+def test_amount_zero_reads_as_no_change(measure):
+    readings = measure("amount=0")
+    assert readings["late (samples)"] == 0
+    changed = {k: v for k, v in readings.items() if ("tone" in k or "gain" in k) and abs(v) > 0.1}
+    assert not changed
+
+
+@pytest.mark.parametrize("low, high", [(161, 2520), (300, 4000)])
+def test_recovers_the_crossovers(measure, low, high):
+    readings = measure(f"low_crossover={low}", f"high_crossover={high}")
+    assert readings["crossover low/mid (Hz)"] == pytest.approx(low, rel=0.1)
+    assert readings["crossover mid/high (Hz)"] == pytest.approx(high, rel=0.1)
+
+
+def test_recovers_makeup_ratio_and_width(measure):
+    readings = measure("compressed_mix=1", *CLEAN)
+    slope = {band: (readings[f"{band}: gain at 0 dB"] - readings[f"{band}: gain at -10 dB"]) / 10 for band in kit.BAND_TONES}
+    assert readings["mid: gain at -40 dB"] == pytest.approx(8.5, abs=0.1)
+    assert slope["mid"] == pytest.approx(1 / 2.0 - 1, abs=0.04)   # the other bands leak a little
+    assert slope["high"] == pytest.approx(1 / 3.2 - 1, abs=0.04)
+    width = readings["tone, side, -50 dB, 10000 Hz"] - readings["tone, centre, -50 dB, 10000 Hz"]
+    assert width == pytest.approx(3, abs=0.1)
+
+
+def test_tells_time_constants_apart(measure):
+    slow, fast = measure(), measure("mid_release=200", "mid_attack=80")
+    assert fast["mid: release 63 % (ms)"] < 0.5 * slow["mid: release 63 % (ms)"]
+    assert fast["mid: attack 63 % (ms)"] > 1.5 * slow["mid: attack 63 % (ms)"]
+
+
+def test_tells_stereo_from_centre_detection(measure):
+    side, centre = "1 kHz at -8 dB, side only: gain", "1 kHz at -8 dB, centre only: gain"
+    linked, centre_only = measure(), measure("detect_centre=1")
+    assert linked[side] == pytest.approx(linked[centre], abs=0.3)
+    assert centre_only[side] > centre_only[centre] + 3

@@ -1,0 +1,125 @@
+// Every setting of the chain in one structure, and the factory presets that fill it in.
+// visitSettings() is the single list of names and ranges: the command line, the plugin and the presets use it.
+// docs/RESEARCH.md says where each value comes from: read from a screenshot, reported by someone, or a guess.
+#pragma once
+#include <array>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace pbus {
+
+constexpr int kBands = 3;
+constexpr const char* kBandNames[kBands] = {"low", "mid", "high"};
+
+struct BandSettings {
+    double thresholdDb;  // compressor, on the band's RMS level (a full-scale sine reads 0 dB)
+    double ratio;
+    double attackMs;
+    double releaseMs;
+    double rmsMs;  // averaging time of the RMS level
+    double makeupDb;
+    double peakThresholdDb;  // second, fast stage on what the compressor leaves
+    double saturation;       // drive of the sine shaper at Amount 100; 0 is clean
+};
+
+struct Settings {
+    double inputDb = 0;
+    double lowEqDb = 0;
+    double midEqDb = 0;
+    double highEqDb = 0;
+    double amount = 100;          // 0 to 200 %
+    double compressedMix = 0.55;  // share of the compressed signal at Amount 100; all of it at 200
+    double lowCrossoverHz = 161;
+    double highCrossoverHz = 2520;
+    double peakRatio = 10;
+    double peakReleaseMs = 140;
+    double sideLiftDb = 3;    // high-band side level at Amount 100
+    double detectCentre = 0;  // 1: the compressor listens to the centre only
+    std::array<BandSettings, kBands> bands{{
+        {-14, 3.2, 30, 300, 30, 4.9, -4.1, 0.98},
+        {-25, 2.0, 20, 1000, 10, 8.5, -4.1, 0.50},
+        {-18, 3.2, 14, 700, 5, 6.7, -4.0, 0.065},
+    }};
+    double limiterOn = 1;
+    double limiterDriveDb = 0;
+    double ceilingDb = -0.6;
+    double limiterCharacter = 50;  // os.limiter's Character, 0 to 100 %
+    double outputDb = 0;           // 0 or lower: nothing after the limiter may raise the level
+    double matchLoudness = 0;      // 1: turn the output down to the loudness of the input, for comparing
+    double targetPeakLowDb = -5;   // where the input peaks should land, after Input: shown, not processed
+    double targetPeakHighDb = -3;
+};
+
+// Calls visit(name, value, lowest, highest) for every setting.
+template <class SettingsType, class Visitor>
+void visitSettings(SettingsType& s, Visitor&& visit) {
+    visit("input", s.inputDb, -24.0, 24.0);
+    visit("low_eq", s.lowEqDb, -12.0, 12.0);
+    visit("mid_eq", s.midEqDb, -12.0, 12.0);
+    visit("high_eq", s.highEqDb, -12.0, 12.0);
+    visit("amount", s.amount, 0.0, 200.0);
+    visit("limiter", s.limiterOn, 0.0, 1.0);
+    visit("limiter_drive", s.limiterDriveDb, 0.0, 24.0);
+    visit("ceiling", s.ceilingDb, -12.0, 0.0);
+    visit("limiter_character", s.limiterCharacter, 0.0, 100.0);
+    visit("output", s.outputDb, -24.0, 0.0);
+    visit("match_loudness", s.matchLoudness, 0.0, 1.0);
+    visit("compressed_mix", s.compressedMix, 0.0, 1.0);
+    visit("low_crossover", s.lowCrossoverHz, 40.0, 800.0);
+    visit("high_crossover", s.highCrossoverHz, 1000.0, 12000.0);
+    visit("side_lift", s.sideLiftDb, -6.0, 6.0);
+    visit("detect_centre", s.detectCentre, 0.0, 1.0);
+    visit("peak_ratio", s.peakRatio, 1.0, 20.0);
+    visit("peak_release", s.peakReleaseMs, 5.0, 1000.0);
+    for (size_t i = 0; i < kBands; ++i) {
+        const std::string band = kBandNames[i];
+        auto& b = s.bands[i];
+        visit(band + "_threshold", b.thresholdDb, -60.0, 0.0);
+        visit(band + "_ratio", b.ratio, 1.0, 20.0);
+        visit(band + "_attack", b.attackMs, 0.0, 200.0);
+        visit(band + "_release", b.releaseMs, 5.0, 3000.0);
+        visit(band + "_rms", b.rmsMs, 0.0, 100.0);
+        visit(band + "_makeup", b.makeupDb, -12.0, 18.0);
+        visit(band + "_peak_threshold", b.peakThresholdDb, -30.0, 24.0);
+        visit(band + "_saturation", b.saturation, 0.0, 3.0);
+    }
+    visit("target_peak_low", s.targetPeakLowDb, -30.0, 0.0);
+    visit("target_peak_high", s.targetPeakHighDb, -30.0, 0.0);
+}
+
+// The default. Starts from the Ozone 4 mix-bus preset Jaycen Joshua posted: a starting point for tuning,
+// not a measurement of The God Particle.
+inline Settings masterPreset() {
+    return {};
+}
+
+// GUESS, every value: slower attacks and no fast peak stage so that hits get through, quicker releases so
+// that the level is back before the next hit, more saturation, less width. To be tuned by ear.
+inline Settings drumBusPreset() {
+    Settings s;
+    s.lowCrossoverHz = 120;
+    s.highCrossoverHz = 3500;
+    s.compressedMix = 0.5;
+    s.sideLiftDb = 1;
+    s.bands = {{
+        {-16, 3.0, 40, 150, 20, 3.0, 24, 1.3},
+        {-20, 2.5, 30, 120, 10, 4.0, 24, 0.8},
+        {-22, 2.5, 20, 100, 5, 4.0, 24, 0.15},
+    }};
+    s.limiterCharacter = 25;
+    s.targetPeakLowDb = -6;
+    s.targetPeakHighDb = -3;
+    return s;
+}
+
+struct Preset {
+    const char* name;
+    Settings settings;
+};
+
+inline std::vector<Preset> factoryPresets() {
+    return {{"Master", masterPreset()}, {"Drum Bus", drumBusPreset()}};
+}
+
+}  // namespace pbus
