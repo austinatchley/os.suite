@@ -25,9 +25,29 @@ reported by someone, or guessed. In short: Master starts from an Ozone 4 preset 
 ## Input level matters
 
 The compressor thresholds are fixed, so the result depends on how hot the input is. Set Input so that the mix
-**peaks between −5 and −3 dBFS** (Master) or −6 and −3 dBFS (Drum Bus). `pbus_render` prints the peak and the target.
+**peaks between −5 and −3 dBFS** (Master) or −6 and −3 dBFS (Drum Bus). The plugin and `pbus_render` show the peak and the target.
 
-## Build and try
+## The plugin (VST3, AU, standalone)
+
+```bash
+cmake -S plugin -B plugin/build
+cmake --build plugin/build --config Release
+```
+
+JUCE 8.0.4 is fetched by the first command. The plugin ends up in `plugin/build/ParticleBus_artefacts/Release`.
+CI also builds the Windows version: open a run under **Actions** and download `os-particle-bus-windows`.
+
+To listen:
+
+1. Put it last on the master bus and pick **Master**. Take any other limiter off.
+2. Turn **Input** until the readout says "on target" in the loudest part.
+3. Switch on **Match loudness to input**, then compare Amount 0 with 100. The
+   matching is slow: wait about 20 seconds after each change before you judge.
+   Without matching, the louder one nearly always seems better.
+4. Everything a preset sets is in the list at the bottom. Turning those values is the tuning.
+5. Switch the matching **off** before you export.
+
+## The command-line renderer
 
 You need CMake and a C++17 compiler. os.limiter's headers are fetched at a pinned commit
 ([cmake/OsLimiter.cmake](cmake/OsLimiter.cmake)).
@@ -49,6 +69,7 @@ On Windows the programs are in `engine/build/Release`.
 
 ```bash
 engine/build/pbus_tests
+cmake --build plugin/build --target pbus_plugin_tests
 pip install numpy scipy soundfile pytest
 python -m pytest tests
 ```
@@ -58,6 +79,7 @@ python -m pytest tests
 | Folder | What it holds |
 |---|---|
 | `engine/include/pbus` | The DSP. Start with `ParticleBus.h` (the chain) and `Settings.h` (every value) |
+| `plugin` | The JUCE plugin around the engine, and its tests |
 | `engine/tools`, `engine/tests` | The command-line renderer and the C++ tests |
 | `kit` | Measures any mix-bus plugin from the outside: a test file and its analysis |
 | `tests` | Python checks of the sound: true-peak ceiling, drums, and the kit itself |

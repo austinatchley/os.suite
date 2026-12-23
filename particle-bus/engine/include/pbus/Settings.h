@@ -51,7 +51,17 @@ struct Settings {
     double targetPeakHighDb = -3;
 };
 
-// Calls visit(name, value, lowest, highest) for every setting.
+using BandNames = std::array<const char*, 8>;
+constexpr std::array<BandNames, kBands> kBandSettingNames{{
+    {"low_threshold", "low_ratio", "low_attack", "low_release", "low_rms", "low_makeup", "low_peak_threshold",
+     "low_saturation"},
+    {"mid_threshold", "mid_ratio", "mid_attack", "mid_release", "mid_rms", "mid_makeup", "mid_peak_threshold",
+     "mid_saturation"},
+    {"high_threshold", "high_ratio", "high_attack", "high_release", "high_rms", "high_makeup", "high_peak_threshold",
+     "high_saturation"},
+}};
+
+// Calls visit(name, value, lowest, highest) for every setting. Names are string literals: no allocation.
 template <class SettingsType, class Visitor>
 void visitSettings(SettingsType& s, Visitor&& visit) {
     visit("input", s.inputDb, -24.0, 24.0);
@@ -72,20 +82,28 @@ void visitSettings(SettingsType& s, Visitor&& visit) {
     visit("detect_centre", s.detectCentre, 0.0, 1.0);
     visit("peak_ratio", s.peakRatio, 1.0, 20.0);
     visit("peak_release", s.peakReleaseMs, 5.0, 1000.0);
-    for (size_t i = 0; i < kBands; ++i) {
-        const std::string band = kBandNames[i];
-        auto& b = s.bands[i];
-        visit(band + "_threshold", b.thresholdDb, -60.0, 0.0);
-        visit(band + "_ratio", b.ratio, 1.0, 20.0);
-        visit(band + "_attack", b.attackMs, 0.0, 200.0);
-        visit(band + "_release", b.releaseMs, 5.0, 3000.0);
-        visit(band + "_rms", b.rmsMs, 0.0, 100.0);
-        visit(band + "_makeup", b.makeupDb, -12.0, 18.0);
-        visit(band + "_peak_threshold", b.peakThresholdDb, -30.0, 24.0);
-        visit(band + "_saturation", b.saturation, 0.0, 3.0);
-    }
+    const auto visitBand = [&visit](auto& b, const BandNames& names) {
+        visit(names[0], b.thresholdDb, -60.0, 0.0);
+        visit(names[1], b.ratio, 1.0, 20.0);
+        visit(names[2], b.attackMs, 0.0, 200.0);
+        visit(names[3], b.releaseMs, 5.0, 3000.0);
+        visit(names[4], b.rmsMs, 0.0, 100.0);
+        visit(names[5], b.makeupDb, -12.0, 18.0);
+        visit(names[6], b.peakThresholdDb, -30.0, 24.0);
+        visit(names[7], b.saturation, 0.0, 3.0);
+    };
+    for (size_t i = 0; i < kBands; ++i)
+        visitBand(s.bands[i], kBandSettingNames[i]);
     visit("target_peak_low", s.targetPeakLowDb, -30.0, 0.0);
     visit("target_peak_high", s.targetPeakHighDb, -30.0, 0.0);
+}
+
+// Sets every setting from an array in the order of visitSettings.
+inline void assignSettings(Settings& settings, const float* values) {
+    visitSettings(settings, [&values](const char*, double& value, double, double) {
+        value = static_cast<double>(*values);
+        ++values;
+    });
 }
 
 // The default. Starts from the Ozone 4 mix-bus preset Jaycen Joshua posted: a starting point for tuning,

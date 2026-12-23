@@ -1,0 +1,47 @@
+# Build:  cmake -S plugin -B plugin/build && cmake --build plugin/build --config Release
+# JUCE 8.0.4 is fetched unless -DJUCE_DIR=/path/to/JUCE is given.
+cmake_minimum_required(VERSION 3.22)
+project(ParticleBus VERSION 0.1.0)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(JUCE_DIR "" CACHE PATH "Path to a JUCE checkout (8.x)")
+include(FetchContent)
+if(JUCE_DIR)
+  add_subdirectory(${JUCE_DIR} ${CMAKE_BINARY_DIR}/JUCE)
+else()
+  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.4 GIT_SHALLOW ON)
+  FetchContent_MakeAvailable(JUCE)
+endif()
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/OsLimiter.cmake)
+
+set(PLUGIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginProcessor.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginEditor.cpp)
+set(PLUGIN_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/Source ${CMAKE_CURRENT_SOURCE_DIR}/../engine/include)
+
+juce_add_plugin(ParticleBus
+  COMPANY_NAME "os.10"
+  BUNDLE_ID com.os10.osparticlebus
+  PLUGIN_MANUFACTURER_CODE Os10
+  PLUGIN_CODE Ospb
+  FORMATS VST3 AU Standalone
+  PRODUCT_NAME "os-particle-bus"
+  PLUGIN_NAME "os.particle-bus"
+  DESCRIPTION "Mix-bus processor with a final limiter"
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
+  COPY_PLUGIN_AFTER_BUILD FALSE)
+target_sources(ParticleBus PRIVATE ${PLUGIN_SOURCES})
+target_include_directories(ParticleBus PRIVATE ${PLUGIN_INCLUDES})
+target_compile_definitions(ParticleBus PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(ParticleBus PRIVATE os_limiter juce::juce_audio_utils
+  PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+
+# Checks the processor against the engine. With a file name it also draws the editor to a PNG.
+juce_add_console_app(pbus_plugin_tests PRODUCT_NAME "pbus_plugin_tests")
+target_sources(pbus_plugin_tests PRIVATE tests/PluginTests.cpp ${PLUGIN_SOURCES})
+target_include_directories(pbus_plugin_tests PRIVATE ${PLUGIN_INCLUDES})
+target_compile_definitions(pbus_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+  JUCE_STANDALONE_APPLICATION=1 JucePlugin_Name="os.particle-bus" JucePlugin_VersionString="${PROJECT_VERSION}")
+target_link_libraries(pbus_plugin_tests PRIVATE os_limiter juce::juce_audio_utils
+  PUBLIC juce::juce_recommended_config_flags)
