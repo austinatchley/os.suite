@@ -1,0 +1,37 @@
+# Build:  cmake -S engine -B engine/build && cmake --build engine/build --config Release
+cmake_minimum_required(VERSION 3.18)
+project(particle_bus_engine CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+option(PBUS_WERROR "Strict warnings as errors" OFF)
+option(PBUS_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if(PBUS_WERROR AND MSVC)
+  add_compile_options(/W4 /WX)
+elseif(PBUS_WERROR)
+  add_compile_options(-Wall -Wextra -Wconversion -Wshadow -Wdouble-promotion -Werror)
+endif()
+if(PBUS_SANITIZE AND NOT MSVC)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/OsLimiter.cmake)
+
+add_executable(pbus_render tools/pbus_render.cpp)
+target_include_directories(pbus_render PRIVATE include)
+target_link_libraries(pbus_render os_limiter)
+
+# os.limiter's own renderer, to test an export that goes through it afterwards
+add_executable(osl_render ${oslimiter_SOURCE_DIR}/cpp/tools/osl_render.cpp)
+target_link_libraries(osl_render os_limiter)
+
+add_executable(pbus_tests tests/main.cpp tests/test_engine.cpp)
+target_include_directories(pbus_tests PRIVATE include)
+target_link_libraries(pbus_tests os_limiter)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  target_compile_options(pbus_tests PRIVATE -Wno-mismatched-new-delete)   # main.cpp counts allocations
+endif()
+enable_testing()
+add_test(NAME pbus_tests COMMAND pbus_tests)
