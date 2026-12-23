@@ -1,6 +1,6 @@
 // Every setting of the chain in one structure, and the factory presets that fill it in.
 // visitSettings() is the single list of names and ranges: the command line, the plugin and the presets use it.
-// docs/RESEARCH.md says where each value comes from: read from a screenshot, reported by someone, or a guess.
+// docs/RESEARCH.md says where each value comes from: measured, read from a screenshot, reported, or a guess.
 #pragma once
 #include <array>
 #include <string>
@@ -21,6 +21,7 @@ struct BandSettings {
     double makeupDb;
     double peakThresholdDb;  // second, fast stage on what the compressor leaves
     double saturation;       // drive of the sine shaper at Amount 100; 0 is clean
+    double mix;              // share of the compressed signal at Amount 100; all of it at 200
 };
 
 struct Settings {
@@ -28,37 +29,37 @@ struct Settings {
     double lowEqDb = 0;
     double midEqDb = 0;
     double highEqDb = 0;
-    double amount = 100;          // 0 to 200 %
-    double compressedMix = 0.55;  // share of the compressed signal at Amount 100; all of it at 200
+    double amount = 100;  // 0 to 200 %
     double lowCrossoverHz = 161;
     double highCrossoverHz = 2520;
     double peakRatio = 10;
     double peakReleaseMs = 140;
-    double sideLiftDb = 3;    // high-band side level at Amount 100
-    double detectCentre = 0;  // 1: the compressor listens to the centre only
+    double sideLiftDb = 3;  // high-band side level at Amount 100
+    double sideLiftAt200Db = 3.8;
+    double detectCentre = 1;  // 1: the compressor listens to the centre only
     std::array<BandSettings, kBands> bands{{
-        {-14, 3.2, 30, 300, 30, 4.9, -4.1, 0.98},
-        {-25, 2.0, 20, 1000, 10, 8.5, -4.1, 0.50},
-        {-18, 3.2, 14, 700, 5, 6.7, -4.0, 0.065},
+        {-21.3, 1.09, 3, 550, 10, 4.1, 24, 1.63, 0.63},
+        {-30.2, 1.43, 90, 180, 10, 6.1, 24, 1.68, 0.50},
+        {-15.3, 20, 1, 90, 3, 3.0, 24, 1.2, 0.296},
     }};
-    double limiterOn = 1;
+    double limiterOn = 0;  // off: the export goes to a master project where os.limiter comes last
     double limiterDriveDb = 0;
     double ceilingDb = -0.6;
     double limiterCharacter = 50;  // os.limiter's Character, 0 to 100 %
     double outputDb = 0;           // 0 or lower: nothing after the limiter may raise the level
     double matchLoudness = 0;      // 1: turn the output down to the loudness of the input, for comparing
-    double targetPeakLowDb = -5;   // where the input peaks should land, after Input: shown, not processed
-    double targetPeakHighDb = -3;
+    double targetPeakLowDb = -8;   // where the input peaks should land, after Input: shown, not processed
+    double targetPeakHighDb = -1;
 };
 
-using BandNames = std::array<const char*, 8>;
+using BandNames = std::array<const char*, 9>;
 constexpr std::array<BandNames, kBands> kBandSettingNames{{
     {"low_threshold", "low_ratio", "low_attack", "low_release", "low_rms", "low_makeup", "low_peak_threshold",
-     "low_saturation"},
+     "low_saturation", "low_mix"},
     {"mid_threshold", "mid_ratio", "mid_attack", "mid_release", "mid_rms", "mid_makeup", "mid_peak_threshold",
-     "mid_saturation"},
+     "mid_saturation", "mid_mix"},
     {"high_threshold", "high_ratio", "high_attack", "high_release", "high_rms", "high_makeup", "high_peak_threshold",
-     "high_saturation"},
+     "high_saturation", "high_mix"},
 }};
 
 // Calls visit(name, value, lowest, highest) for every setting. Names are string literals: no allocation.
@@ -75,10 +76,10 @@ void visitSettings(SettingsType& s, Visitor&& visit) {
     visit("limiter_character", s.limiterCharacter, 0.0, 100.0);
     visit("output", s.outputDb, -24.0, 0.0);
     visit("match_loudness", s.matchLoudness, 0.0, 1.0);
-    visit("compressed_mix", s.compressedMix, 0.0, 1.0);
     visit("low_crossover", s.lowCrossoverHz, 40.0, 800.0);
     visit("high_crossover", s.highCrossoverHz, 1000.0, 12000.0);
     visit("side_lift", s.sideLiftDb, -6.0, 6.0);
+    visit("side_lift_200", s.sideLiftAt200Db, -6.0, 6.0);
     visit("detect_centre", s.detectCentre, 0.0, 1.0);
     visit("peak_ratio", s.peakRatio, 1.0, 20.0);
     visit("peak_release", s.peakReleaseMs, 5.0, 1000.0);
@@ -91,6 +92,7 @@ void visitSettings(SettingsType& s, Visitor&& visit) {
         visit(names[5], b.makeupDb, -12.0, 18.0);
         visit(names[6], b.peakThresholdDb, -30.0, 24.0);
         visit(names[7], b.saturation, 0.0, 3.0);
+        visit(names[8], b.mix, 0.0, 1.0);
     };
     for (size_t i = 0; i < kBands; ++i)
         visitBand(s.bands[i], kBandSettingNames[i]);
@@ -106,8 +108,8 @@ inline void assignSettings(Settings& settings, const float* values) {
     });
 }
 
-// The default. Starts from the Ozone 4 mix-bus preset Jaycen Joshua posted: a starting point for tuning,
-// not a measurement of The God Particle.
+// The default. Levels, curves, saturation and width follow measurements of The God Particle at 48 kHz; the
+// attack and release times follow less exact ones. docs/RESEARCH.md has the numbers. The final sound is tuned by ear.
 inline Settings masterPreset() {
     return {};
 }
@@ -118,13 +120,15 @@ inline Settings drumBusPreset() {
     Settings s;
     s.lowCrossoverHz = 120;
     s.highCrossoverHz = 3500;
-    s.compressedMix = 0.5;
+    s.detectCentre = 0;
     s.sideLiftDb = 1;
+    s.sideLiftAt200Db = 2;
     s.bands = {{
-        {-16, 3.0, 40, 150, 20, 3.0, 24, 1.3},
-        {-20, 2.5, 30, 120, 10, 4.0, 24, 0.8},
-        {-22, 2.5, 20, 100, 5, 4.0, 24, 0.15},
+        {-16, 3.0, 40, 150, 20, 3.0, 24, 1.3, 0.5},
+        {-20, 2.5, 30, 120, 10, 4.0, 24, 0.8, 0.5},
+        {-22, 2.5, 20, 100, 5, 4.0, 24, 0.15, 0.5},
     }};
+    s.limiterOn = 1;
     s.limiterCharacter = 25;
     s.targetPeakLowDb = -6;
     s.targetPeakHighDb = -3;

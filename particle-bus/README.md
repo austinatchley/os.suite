@@ -1,15 +1,15 @@
 # os.particle-bus
 
-A mix-bus processor in the spirit of Cradle's The God Particle, built to be the **last plugin on the master
-bus**. It also works on a drum bus. It's a prototype: the engine works, but the sound hasn't been tuned by ear yet.
+A mix-bus processor in the spirit of Cradle's The God Particle, built to be the **last plugin on the mix
+bus**. It also works on a drum bus. It's a prototype: the engine works, but nobody has tuned the sound by ear yet.
 
 ```
 Input → 3-band EQ → character stage (Amount) → limiter → Output, loudness match
 ```
 
 - **Character stage:** three bands of parallel compression and saturation, and a wider top. Amount goes from 0 to 200 %.
-- **Limiter:** [os.limiter](https://github.com/austinatchley/os.limiter) with its true-peak stage. On by default.
-  Switching it off doesn't change the latency (0.7 ms at 48 kHz).
+- **Limiter:** [os.limiter](https://github.com/austinatchley/os.limiter) with its true-peak stage. Off in Master,
+  on in Drum Bus. Switching it on or off doesn't change the latency (0.7 ms at 48 kHz).
 - **Loudness match:** turns the output down to the loudness of the input, so comparisons are fair. Off by default.
   Nothing after the limiter can turn the level up.
 - **Presets:** *Master* (the default) and *Drum Bus*. They are two sets of values for the same engine.
@@ -19,13 +19,13 @@ This is an independent project, not affiliated with Cradle or Jaycen Joshua. It 
 ## Where the values come from
 
 Every setting can be changed, and [docs/RESEARCH.md](docs/RESEARCH.md) says which values were read from a source,
-reported by someone, or guessed. In short: Master starts from an Ozone 4 preset that Jaycen Joshua posted, and
-**all the Drum Bus values are guesses**.
+reported by someone, or guessed. In short: Master follows measurements of The God Particle (the demo, from the outside), from
+tone curves to attack and release times. **All the Drum Bus values are guesses.**
 
 ## Input level matters
 
 The compressor thresholds are fixed, so the result depends on how hot the input is. Set Input so that the mix
-**peaks between −5 and −3 dBFS** (Master) or −6 and −3 dBFS (Drum Bus). The plugin and `pbus_render` show the peak and the target.
+**peaks between −8 and −1 dBFS** (Master) or −6 and −3 dBFS (Drum Bus). The plugin and `pbus_render` show the peak and the target.
 
 ## The plugin (VST3, AU, standalone)
 
@@ -39,8 +39,9 @@ CI also builds the Windows version: open a run under **Actions** and download `o
 
 To listen:
 
-1. Put it last on the master bus and pick **Master**. Take any other limiter off.
-2. Turn **Input** until the readout says "on target" in the loudest part.
+1. Put it last on the master bus and pick **Master**. Leave the limiter off if the mix goes to a separate master
+   project with os.limiter at the end, and export it as **32-bit float**. Peaks above 0 dBFS then survive.
+2. Turn **Input** until the input meter peaks inside its box in the loudest part.
 3. Switch on **Match loudness to input**, then compare Amount 0 with 100. The
    matching is slow: wait about 20 seconds after each change before you judge.
    Without matching, the louder one nearly always seems better.

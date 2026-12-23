@@ -23,8 +23,9 @@ public:
         limiter_.prepare(sampleRate, maxBlock_, limiterConfig(settings));
         unlimitedDelay_.prepare(limiter_.latency());
         match_.prepare(sampleRate);
-        for (auto& channel : limited_)
-            channel.assign(static_cast<size_t>(maxBlock_), 0.0f);
+        for (auto* buffers : {&input_, &limited_})
+            for (auto& channel : *buffers)
+                channel.assign(static_cast<size_t>(maxBlock_), 0.0f);
         glideCoef_ = osl::msCoef(20, sampleRate);
         eq_ = {};
         configure(settings);
@@ -102,7 +103,8 @@ private:
             shape(l, r);
             limited_[0][n] = static_cast<float>(l);
             limited_[1][n] = static_cast<float>(r);
-            match_.pushInput(inLeft, inRight);
+            input_[0][n] = static_cast<float>(inLeft);
+            input_[1][n] = static_cast<float>(inRight);
             unlimitedDelay_.process(l, r);
             left[i] = static_cast<float>(l);
             if (right != left)
@@ -137,6 +139,7 @@ private:
         const double l = blend(static_cast<double>(left[i]), static_cast<double>(limited_[0][n]), limitedShare_);
         const double r = blend(static_cast<double>(right[i]), static_cast<double>(limited_[1][n]), limitedShare_);
         outputGain_ = osl::glide(outputGain_, outputGainTarget_, glideCoef_);
+        match_.pushInput(static_cast<double>(input_[0][n]), static_cast<double>(input_[1][n]));
         const double matchGain = match_.pushOutput(l, r);
         const double gain = outputGain_ * (matching_ ? matchGain : 1.0);
         left[i] = static_cast<float>(l * gain);
@@ -156,7 +159,7 @@ private:
     CharacterStage character_;
     osl::Limiter limiter_;
     osl::DelayLine unlimitedDelay_;  // keeps the signal without limiter in time with the one with it
-    std::array<std::vector<float>, 2> limited_;
+    std::array<std::vector<float>, 2> input_, limited_;
     LoudnessMatch match_;
 
     Bands bandReductionDb_{};

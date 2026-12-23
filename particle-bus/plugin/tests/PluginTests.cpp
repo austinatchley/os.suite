@@ -128,16 +128,16 @@ void testStateRoundTrip() {
     ParticleBusProcessor defaults;
     defaults.getStateInformation(state);
     auto* limiter = defaults.parameters.getParameter("limiter");
-    limiter->setValueNotifyingHost(0.8f);
+    limiter->setValueNotifyingHost(0.2f);
     defaults.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
-    check(limiter->getValue() >= 1.0f, "a switch loads back exactly");
+    check(limiter->getValue() <= 0.0f, "a switch loads back exactly");
 }
 
 void testLatencyAndBypass() {
     ParticleBusProcessor processor;
     processor.prepareToPlay(kSampleRate, kBlock);
     const int latency = processor.getLatencySamples();
-    set(processor, "limiter", 0);
+    set(processor, "limiter", 1);
     processor.prepareToPlay(kSampleRate, kBlock);
     check(latency > 0 && processor.getLatencySamples() == latency, "the limiter switch does not change the latency");
     const auto bypassed = run(processor, [](int) {}, true);

@@ -1,7 +1,8 @@
 # What we know about The God Particle, and what we use
 
-Everything here comes from public pages. We haven't measured the plugin yet. Each value is marked:
+Each value is marked:
 
+- **measured**: from the plugin's demo (v1.2.4, 48 kHz), from the outside, with its limiter bypassed.
 - **official**: Cradle's help pages.
 - **screenshot**: read from the screenshots of an Ozone 4 preset. They show Ozone, not The God Particle.
 - **reported**: someone else's measurement or account.
@@ -27,12 +28,23 @@ Everything here comes from public pages. We haven't measured the plugin yet. Eac
 We read the VI-Control posts and the input level only as search-engine summaries, because the forums refuse
 automated access. Treat them as leads, not as quotes.
 
+## The interface
+
+From [the picture in Cradle's guide](https://support.cradle.app/hc/en-us/articles/4411750433044-GUI-Overview):
+
+- You read it left to right: input meter with a target box, three EQ dials, one large Amount dial, three
+  gain-reduction meters with a target box each, limiter, output. EQ, Amount and limiter each have an on/off button.
+- **Input target:** about −1 to −8 dBFS, centred near −4. This is estimated from the picture: the limiter's −4.8 dB
+  mark gives the scale, if both meters share it. It agrees with the reported −3 to −5 dBFS.
+- **Reduction targets:** almost nothing in the highs, and about twice as much in the mids as in the lows. The picture
+  has no scale, so we don't know the values in dB.
+
 ## The Ozone 4 preset
 
 Jaycen Joshua posted screenshots of his mix-bus preset for iZotope Ozone 4 in 2021
 ([copy of the post and images](https://bchillmusic.com/jaycen-joshua-izotope-ozone-4-mixing-presets-mix-bus-chain/)).
-Forum users see it as the origin of The God Particle, but **one says the two don't sound the same**. It is our
-starting point, not a measurement. The images aren't in this repo because they aren't ours.
+Forum users see it as the origin of The God Particle, but **one says the two don't sound the same**. It was our
+first starting point; Master now follows the measurements below. The images aren't in this repo because they aren't ours.
 
 All values in this section are **screenshot**, except where marked.
 
@@ -57,24 +69,79 @@ All values in this section are **screenshot**, except where marked.
 One thing does fit: at 55 %, the low band's +4.9 dB becomes +3.0 dB, the figure reported for The God Particle's
 lows. The mids don't fit: +8.5 dB becomes +5.6 dB, against a reported +3.5 dB.
 
+## Measurements
+
+All **measured**, on test tones. Repeated renders were identical.
+
+Gain of a quiet signal, centre / side, in dB:
+
+| Amount | Low | Mid | High |
+|---|---|---|---|
+| 0 % | flat within 0.1 | | |
+| 50 % | 1.5 / 1.5 | 2.0 / 2.1 | 0.7 / 2.3 |
+| 100 % | 2.8 / 2.8 | 3.6 / 3.6 | 1.0 / 4.05 |
+| 150 % | 3.5 / 3.5 | 4.9 / 5.3 | 2.05 / 5.7 |
+| 200 % | 4.1 / 4.1 | 6.1 / 7.3 | 3.0 / 6.8 |
+
+Gain of a centred sine at Amount 100, in dB, by input peak:
+
+| dBFS | −40 | −36 | −32 | −28 | −24 | −20 | −16 | −12 | −8 | −4 | 0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 60 Hz | 2.8 | 2.8 | 2.8 | 2.8 | 2.8 | 2.6 | 2.4 | 2.0 | 1.3 | 0.0 | −2.5 |
+| 700 Hz | 3.6 | 3.5 | 3.3 | 2.9 | 2.4 | 1.8 | 1.1 | 0.2 | −0.9 | −2.2 | −3.9 |
+| 8 kHz | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 0.9 | 0.4 | −1.4 | −3.2 | −5.0 |
+
+- **Bands** change over near 150 Hz and 2.5 kHz, which agrees with the Ozone preset.
+- **Detection** looks like centre only: a pure side signal is hardly turned down, and a left-only one starts
+  compressing 6 to 8 dB later than a centred one.
+- **Saturation** is odd harmonics. The third, at −20 / −12 / −4 / 0 dBFS: −55 / −39 / −24 / −16 dBc at 60 Hz and
+  −56 / −43 / −30 / −23 dBc at 700 Hz. The second is below −140 dBc.
+- **Timing** (time to 63 % of the change; the exact value depends on the level):
+
+| | Attack | Release |
+|---|---|---|
+| Low | about 3 ms | 0.5 to 0.6 s, with a tail of 1 to 3.6 s |
+| Mid | 50 to 120 ms | 110 to 250 ms |
+| High | below 5 ms | 50 to 130 ms |
+
+- **Limiter:** 5 dB of drive by default and a ceiling of −0.1 dBFS. It limits samples, not true peaks: +0.17 dBTP on
+  a mix and +2.4 dBTP on noise. The channels are at least partly linked. It lets go almost at once after a short
+  peak and takes 0.5 to 0.7 s after a long one. It reports 189 samples of latency.
+- **Drums:** on a kick, snare and hi-hat loop, Amount never lowers the crest factor (0 to +0.1 dB at 100 %, +0.7 to
+  +0.9 dB at 200 %). The limiter does all the peak shaving.
+
+### What fits
+
+- The third harmonic fits a sine curve with **one constant drive per band**, about 1.6.
+- The gain by Amount fits a compressed copy blended with the dry signal. The share grows evenly to Amount 100, then
+  evenly to everything at 200, but each band needs its own share: 63, 50 and 30 %.
+- One plain threshold and ratio per band is then enough. A soft knee or a second, fast peak stage isn't needed.
+
+`tests/test_measured.py` holds Master to these numbers. Known differences:
+
+- **Highs above −8 dBFS** come out 1 to 2 dB louder than the original. More saturation would fit better (drive 2),
+  but without oversampling it aliases: at drive 1.6 the error on hi-hats is −40 dB, at our 1.2 it is −45 dB.
+- **Phase:** our crossovers shift the phase, like most zero-latency ones, at every Amount. On the drum loop that
+  alone lowers the crest factor by 1 dB; the compression doesn't lower it further. We don't know how the original's
+  crossovers behave here.
+- **The sides of the mids** at Amount 150 and 200 lack the original's extra 0.4 and 1.2 dB.
+
 ## The Master preset
 
 | Setting | Value | Source |
 |---|---|---|
-| Crossovers, thresholds, ratios, makeup, mid and high timing | as in the table above | screenshot |
-| Low attack and release | 30 ms, 300 ms | guess |
-| Low peak stage release | 140 ms | guess: the same as the other bands |
-| RMS averaging | 30, 10, 5 ms | guess |
-| Share of the compressed signal at Amount 100 | 55 % | screenshot (slider). That it works as a dry/wet blend is a guess |
-| Saturation | 0.98, 0.50, 0.065 | guess, in the exciter's proportions |
-| Side lift in the highs | +3 dB | reported (+4 against +1 dB) |
-| Detection | stereo | screenshot. The God Particle: reported to be centre only (`detect_centre=1`) |
+| Thresholds, ratios, makeup, blend, saturation | see `Settings.h` | fitted to the measurements |
+| Side lift in the highs | +3 dB at 100, +3.8 dB at 200 | measured |
+| Detection | centre only | measured |
+| Crossovers | 161 Hz, 2.52 kHz | screenshot, and agrees with the measurements |
+| Attack and release | see `Settings.h` | set close to the measurements |
+| RMS averaging | 10, 10, 3 ms | guess |
+| Fast peak stage | off (threshold +24 dB) | the measurements don't need it |
 | EQ frequencies | 200 Hz, 1.2 kHz, 10 kHz | 200 Hz and 10 kHz reported, the rest a guess |
 | Limiter: ceiling −0.6 dBTP, Character 50 | | os.limiter's defaults |
-| Limiter drive | 0 dB | our choice; The God Particle is reported to use 5 dB |
-| Input target | −5 to −3 dBFS peak | reported |
-
-Left out: the expander (it would pull down quiet tails) and the tiny EQ moves.
+| Limiter | off | our workflow: export as 32-bit float, then os.limiter in the master project |
+| Limiter drive | 0 dB | our choice; the original uses 5 dB (measured) |
+| Input target | −8 to −1 dBFS peak | estimated from the picture; −5 to −3 was reported |
 
 ## The Drum Bus preset
 

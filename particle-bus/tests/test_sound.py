@@ -6,7 +6,7 @@ import engine
 from engine import FS
 
 PRESETS = ("Master", "Drum Bus")
-PUSHED = ("amount=200", "limiter_drive=12")
+PUSHED = ("limiter=1", "amount=200", "limiter_drive=12")
 CEILING_DB = -0.6
 REFERENCE_TOLERANCE_DB = 0.05
 
@@ -78,5 +78,44 @@ def test_loudness_matching_removes_the_level_advantage(name):
         late = slice(len(x) // 2, None)
         return engine.db(y[late].std() / x[late].std())
 
-    assert rms_change("limiter_drive=6") > 4
-    assert abs(rms_change("limiter_drive=6", "match_loudness=1")) < 1.5
+    assert rms_change("limiter=1", "limiter_drive=6") > 4
+    assert abs(rms_change("limiter=1", "limiter_drive=6", "match_loudness=1")) < 1.5
+
+
+@pytest.mark.parametrize("peak_db", [-12, -6, 0])
+def test_amount_keeps_the_punch_of_drums(peak_db):
+    """The dynamics never lower the crest factor. (The crossovers' phase shift alone moves it by 1 dB here,
+    at any Amount, so the comparison is with Amount 0.)"""
+    def crest_db(x):
+        return engine.db(np.abs(x).max() / np.sqrt((x ** 2).mean()))
+
+    x = peaking_at(drum_loop(), peak_db)
+    assert crest_db(engine.render(x)) > crest_db(engine.render(x, "amount=0")) - 0.1
+
+
+def test_peaks_above_full_scale_survive_without_the_limiter():
+    t = np.arange(2 * FS) / FS
+    x = np.column_stack([4 * np.sin(2 * np.pi * 700 * t)] * 2)   # +12 dBFS
+    assert np.abs(engine.render(x, "amount=0")[FS:]).max() == pytest.approx(4, rel=0.001)
+    mix = peaking_at(engine.corpus("mix_edm"), 0)
+    assert np.abs(engine.render(mix, "amount=0", "input=6")).max() > 1.5
+
+
+@pytest.mark.parametrize("name", ["mix_edm", "mix_acoustic"])
+def test_export_then_master_with_os_limiter(name):
+    """The intended use: export without a limiter as 32-bit float, then os.limiter in the master project."""
+    x = peaking_at(engine.corpus(name), -1)
+    export_first = engine.render_os_limiter(engine.render(x), "input_gain_db=6")
+    # The same 6 dB of drive, 5 of them into the companion's limiter, as The God Particle does by default
+    limited_twice = engine.render_os_limiter(engine.render(x, "limiter=1", "limiter_drive=5"), "input_gain_db=1")
+    for y in (export_first, limited_twice):
+        assert engine.true_peak_db(y) < CEILING_DB + REFERENCE_TOLERANCE_DB
+
+    def crest_db(y):
+        return engine.db(np.abs(y).max() / y.std())
+
+    loudness_difference_db = engine.db(export_first.std() / limited_twice.std())
+    print(name, "limited once / twice: crest", crest_db(export_first), crest_db(limited_twice),
+          "RMS difference", loudness_difference_db)
+    assert crest_db(export_first) > crest_db(limited_twice) - 0.1
+    assert abs(loudness_difference_db) < 0.5

@@ -12,8 +12,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FS = 48000
 
 
-def tool():
-    names = [os.path.join(ROOT, "engine", "build", folder, "pbus_render" + ending)
+def tool(program):
+    names = [os.path.join(ROOT, "engine", "build", folder, program + ending)
              for folder in ("", "Release") for ending in ("", ".exe")]
     for name in names:
         if os.path.exists(name):
@@ -22,15 +22,31 @@ def tool():
 
 
 def render_file(source, output, *settings, preset="Master"):
-    subprocess.run([tool(), source, output, "--preset", preset, *settings], check=True, capture_output=True)
+    subprocess.run([tool("pbus_render"), source, output, "--preset", preset, *settings], check=True, capture_output=True)
 
 
-def render(x, *settings, preset="Master", fs=FS):
+def through_files(x, fs, process):
+    """x as a 32-bit float file, through process(source, output)."""
     with tempfile.TemporaryDirectory() as folder:
         source, output = os.path.join(folder, "in.wav"), os.path.join(folder, "out.wav")
         sf.write(source, x.astype(np.float32), fs, subtype="FLOAT")
-        render_file(source, output, *settings, preset=preset)
+        process(source, output)
         return sf.read(output)[0]
+
+
+def render(x, *settings, preset="Master", fs=FS):
+    return through_files(x, fs, lambda source, output: render_file(source, output, *settings, preset=preset))
+
+
+def render_os_limiter(x, *settings, fs=FS):
+    """os.limiter with its plugin's default settings."""
+    defaults = ["detector.type=bass_aware", "linker.type=correlation", "linker.min=0.5", "linker.max=1",
+                "window.type=lf_tracked", "release.type=one_pole", "smoother.type=cascade", "smoother.order=3",
+                "tp.type=lookahead_hann", "ceiling_db=-0.6", "character=0.5"]
+
+    def process(source, output):
+        subprocess.run([tool("osl_render"), source, output, *defaults, *settings], check=True, capture_output=True)
+    return through_files(x, fs, process)
 
 
 def corpus(name):

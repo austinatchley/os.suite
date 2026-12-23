@@ -23,6 +23,10 @@ add_executable(pbus_render tools/pbus_render.cpp)
 target_include_directories(pbus_render PRIVATE include)
 target_link_libraries(pbus_render os_limiter)
 
+# os.limiter's own renderer, to test an export that goes through it afterwards
+add_executable(osl_render ${oslimiter_SOURCE_DIR}/cpp/tools/osl_render.cpp)
+target_link_libraries(osl_render os_limiter)
+
 add_executable(pbus_tests tests/main.cpp tests/test_engine.cpp)
 target_include_directories(pbus_tests PRIVATE include)
 target_link_libraries(pbus_tests os_limiter)
