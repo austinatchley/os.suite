@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>os.suite plugins</title>
+<meta name="claude:search" content="Landing page for os.suite, two audio plugins for the end of a mix: os.particle-bus, a mix-bus processor, and os.limiter, a true-peak mastering limiter. Visitors compare before and after audio at matched loudness, drive the limiter through real renders, read the test results and get the plugins. Black, cinematic, with hardware-style renders and mint and amber light.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Two plugins for the end of the chain: os.particle-bus for the mix bus and os.limiter for the master. Every graphic on this page is drawn from real renders.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="os.suite">
+<meta property="og:description" content="Two plugins for the end of the chain: a mix-bus processor and a true-peak mastering limiter.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://austinatchley.github.io/os.suite/">
+<meta property="og:image" content="https://austinatchley.github.io/os.suite/img/share.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="logo" href="#top"><img src="favicon.svg" width="28" height="28" alt=""><span><b>os.</b>suite</span></a>
+  <nav aria-label="Main">
+    <a href="#particle-bus">particle-bus</a>
+    <a href="#limiter">limiter</a>
+    <a href="#listen">listen</a>
+    <a href="#measured">measured</a>
+  </nav>
+  <a class="button small" href="#get">get the plugins</a>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap">
+    <h1>two plugins for the end of the chain</h1>
+    <div>
+      <p>os.particle-bus gives the mix its glue, colour and width. os.limiter makes the master loud and holds the ceiling.</p>
+      <p class="row"><a class="button" href="#listen">hear them</a><a class="text" href="#measured">see the measurements</a></p>
+    </div>
+  </div>
+  <figure>
+    <canvas id="peaks" role="img" aria-label="Peaks of a mix pass through os.limiter. Before it they rise far above the ceiling. After it they all stay below."></canvas>
+    <span class="ceiling">ceiling −0.6 dBTP</span>
+    <span class="gate">os.limiter</span>
+    <figcaption>Real data. The top light in each column is a 4 ms peak from an electronic test mix pushed by 8 dB: before os.limiter on the left, after it on the right.</figcaption>
+  </figure>
+</section>
+
+<section class="pair">
+  <div class="wrap">
+    <div class="copy">
+      <h2>one for the mix, one for the master</h2>
+      <p>They were made to follow each other, and they share one look and one limiter engine.</p>
+      <ol class="chain">
+        <li><b>Mix project</b><span>Put os.particle-bus last on the mix bus. In its Master preset the limiter is off.</span></li>
+        <li><b>32-bit float export</b><span>Peaks above 0 dBFS survive, so nothing is lost on the way.</span></li>
+        <li><b>Master project</b><span>os.limiter goes last. It does all the limiting, once.</span></li>
+      </ol>
+    </div>
+    <picture><source media="(max-width:700px)" srcset="img/pair-small.webp"><img src="img/pair.webp" width="2000" height="1800" alt="os.particle-bus stacked on os.limiter, drawn as two hardware units with their real panels" loading="lazy"></picture>
+  </div>
+</section>
+
+<section class="product" id="particle-bus">
+  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/amount-small.webp"><img src="img/amount.webp" width="2000" height="1250" alt="Close-up of os.particle-bus: the Amount knob inside a field of amber, mint and white particles" loading="lazy"></picture></div>
+  <div class="wrap">
+    <h2><b>os.</b>particle-bus</h2>
+    <p class="lead">A mix-bus processor with one main control. Amount blends in compression and saturation in three bands, and widens the highs.</p>
+    <dl>
+      <div><dt>stay on target</dt><dd>Boxes on the meters show where the level and each band should land. They light up when you're inside, and a line of text names the next step.</dd></div>
+      <div><dt>see what it does</dt><dd>Amber particles are lows, mint are mids, white are highs. Level throws them outward, and compression pulls them back in.</dd></div>
+      <div><dt>judge it fairly</dt><dd>Match Loudness turns the output down to the level of the input. Switch Amount on and off, and louder no longer wins by itself.</dd></div>
+      <div><dt>open the hood</dt><dd>Tuning shows every value behind the preset, from thresholds to crossovers. All of them can be changed.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="product flip" id="limiter">
+  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/limiter-small.webp"><img src="img/limiter.webp" width="2000" height="1250" alt="Close-up of os.limiter: loudness display and gain reduction history" loading="lazy"></picture></div>
+  <div class="wrap">
+    <h2><b>os.</b>limiter</h2>
+    <p class="lead">A mastering limiter in two stages. The first makes it loud and never looks ahead. The second takes 0.73 ms and holds the ceiling.</p>
+    <dl>
+      <div><dt>no ducking before the hit</dt><dd>The main stage reacts only to what has already happened, so bass isn't turned down just before a kick.</dd></div>
+      <div><dt>bass sets the timing</dt><dd>It measures the wavelength of the low end and holds the gain long enough to cover it. That keeps the lows clean.</dd></div>
+      <div><dt>it lets go</dt><dd>Release takes 20 to 45 ms. The mix comes straight back up after a peak.</dd></div>
+      <div><dt>gain, and nothing else</dt><dd>By default there is no clipper and no saturation. Your audio never passes through an oversampling filter.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="drive">
+  <div class="wrap">
+    <div class="head"><h2>push it</h2><p>Six seconds of the test mix through os.limiter at Character 50. Move Input: each position shows its own render.</p></div>
+    <div class="panel">
+      <svg id="wave" role="img" aria-label="Level before and after os.limiter, with its gain reduction"></svg>
+      <div class="controls">
+        <label for="drive">Input <output id="driveValue" for="drive"></output></label>
+        <input id="drive" type="range" min="0" max="6" step="1" value="4">
+        <dl class="readout">
+          <div><dt>Loudness</dt><dd id="lufs"></dd></div>
+          <div><dt>True peak</dt><dd id="tp"></dd></div>
+          <div><dt>Most reduction</dt><dd id="gr" class="amber"></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="listen" id="listen">
+  <div class="wrap">
+    <div class="head"><h2>listen at equal loudness</h2><p>Louder nearly always sounds better, so matching starts switched on. All three versions play in sync.</p></div>
+    <div class="player">
+      <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
+      <div class="stage">
+        <button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
+        <canvas id="strip" aria-hidden="true"></canvas>
+        <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position">
+      </div>
+      <div class="bar">
+        <div class="versions" id="versions" role="group" aria-label="Version"></div>
+        <label class="switch"><input type="checkbox" id="match" checked><i></i>match loudness</label>
+      </div>
+      <p id="status" class="status" aria-live="polite"></p>
+    </div>
+    <p class="fine">Synthetic test material, made for measuring. os.particle-bus: Master preset, Amount 100, input peaking at −4.5 dBFS. os.limiter: pushed 3 dB past the ceiling.</p>
+  </div>
+</section>
+
+<section class="measured" id="measured">
+  <div class="wrap">
+    <div class="big"><strong>198</strong><p>renders of 11 test signals, from gentle to absurd: Input from 0 to +24 dB, at three Character settings.</p>
+    <strong>0</strong><p>went over the −0.6 dBTP ceiling. The highest reached −0.643 dBTP on a separate 16x true-peak meter.</p></div>
+    <figure><svg id="dots" role="img" aria-label="True peak of all 198 renders, by input gain. All are below the ceiling."></svg><figcaption>Each dot is one render of os.limiter. Many of them land on the same value.</figcaption></figure>
+    <h3>what gets checked</h3>
+    <table class="stack">
+      <thead><tr><th>Check</th><th>Against</th><th>Plugin</th></tr></thead>
+      <tbody>
+        <tr><td>True-peak ceiling</td><td>16x reference meter, on music, tones and noise, 44.1 to 192 kHz</td><td>os.limiter</td></tr>
+        <tr><td>Loudness meters</td><td>libebur128 and the EBU Tech 3341 test cases</td><td>os.limiter</td></tr>
+        <tr><td>The plugin sounds like its engine</td><td>Renders through the plugin and the engine, compared</td><td>both</td></tr>
+        <tr><td>Host behaviour</td><td>pluginval at its strictest level, 10</td><td>both</td></tr>
+        <tr><td>Real-time safety</td><td>No memory allocation on the audio thread</td><td>both</td></tr>
+        <tr><td>Reported latency</td><td>Constant with the limiter on or off</td><td>os.particle-bus</td></tr>
+      </tbody>
+    </table>
+    <div class="honest">
+      <h3>what we can't promise yet</h3>
+      <ul>
+        <li>These are early versions: os.limiter 0.2 and os.particle-bus 0.1.</li>
+        <li>os.limiter's default sound rests on one listener and two songs, in a blind test at equal loudness.</li>
+        <li>os.particle-bus hasn't been tuned by ear yet, and the values in its Drum Bus preset are first guesses.</li>
+        <li>A clipper can go louder. os.limiter leaves that out by default because clipping is a sound of its own.</li>
+      </ul>
+      <p><a class="text" href="https://github.com/austinatchley/os.limiter/blob/main/docs/PHILOSOPHY.md">how the limiter was designed</a> <a class="text" href="https://github.com/austinatchley/os.limiter/blob/main/docs/EXPERIMENTS.md">what we tried and rejected</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="get" id="get">
+  <picture><source media="(max-width:700px)" srcset="img/bus-small.webp"><img src="img/bus.webp" width="2200" height="1375" alt="" loading="lazy"></picture>
+  <div class="wrap">
+    <h2>get the plugins</h2>
+    <div class="cards">
+      <article>
+        <h3><b>os.</b>particle-bus <small>0.1</small></h3>
+        <dl class="spec"><div><dt>Use it on</dt><dd>mix bus, drum bus</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Presets</dt><dd>Master, Drum Bus</dd></div><div><dt>Latency</dt><dd data-latency="bus">0.73 ms at 48 kHz</dd></div></dl>
+        <p class="row"><a class="button" href="https://github.com/austinatchley/os.particle-bus/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.particle-bus#the-plugin-vst3-au-standalone">build it on a Mac</a></p>
+      </article>
+      <article>
+        <h3><b>os.</b>limiter <small>0.2</small></h3>
+        <dl class="spec"><div><dt>Use it on</dt><dd>the master, last</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Ceiling</dt><dd>true peak, −0.6 dBTP by default</dd></div><div><dt>Latency</dt><dd>0.73 ms at 48 kHz</dd></div></dl>
+        <p class="row"><a class="button" href="https://github.com/austinatchley/os.limiter/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.limiter#quick-start-on-your-machine">build it on a Mac</a></p>
+      </article>
+    </div>
+    <p class="fine">For Windows, open the newest run and download the file under Artifacts. You need to be signed in to GitHub. AU is macOS only.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#top"><img src="favicon.svg" width="28" height="28" alt=""><span><b>os.</b>suite</span></a>
+    <p>by os.10</p>
+    <nav aria-label="Source code"><a href="https://github.com/austinatchley/os.particle-bus">os.particle-bus on GitHub</a><a href="https://github.com/austinatchley/os.limiter">os.limiter on GitHub</a><a href="https://github.com/austinatchley/os.particle-bus/blob/main/docs/RESEARCH.md">where the values come from</a></nav>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
