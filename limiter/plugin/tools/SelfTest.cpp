@@ -399,7 +399,7 @@ TEST_CASE("switching bypass on and off plays no old audio") {
     constexpr int kOn = 10, kOff = 25, kBlocks = 40;
     juce::AudioBuffer<float> input(2, kBlocks * kBypassBlock);
     const auto limited = renderNoise(never, input, [](int) { return false; });
-    const auto output = renderNoise(switched, input, [](int block) { return block >= kOn && block < kOff; });
+    const auto output = renderNoise(switched, input, [&](int block) { return block >= kOn && block < kOff; });
     CHECK(isDelayedInput(input, output, switched.getLatencySamples(), kOn * kBypassBlock, kOff * kBypassBlock));
     bool same = true;
     for (int ch = 0; ch < 2; ++ch)
