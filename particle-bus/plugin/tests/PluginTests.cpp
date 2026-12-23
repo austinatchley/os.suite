@@ -134,6 +134,50 @@ void testStateRoundTrip() {
     check(limiter->getValue() <= 0.0f, "a switch loads back exactly");
 }
 
+void testStateKeepsBothSlots() {
+    const auto amount = [](ParticleBusProcessor& processor) {
+        return processor.settings().amount;
+    };
+    const auto is = [](double value, double wanted) {
+        return std::abs(value - wanted) < 0.01;
+    };
+    for (int active : {0, 1}) {
+        ParticleBusProcessor saved;
+        set(saved, "amount", 63);
+        saved.abCompare.select(1);
+        set(saved, "amount", 20);
+        saved.abCompare.select(active);
+        juce::MemoryBlock state;
+        saved.getStateInformation(state);
+
+        ParticleBusProcessor loaded;
+        loaded.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        const double live = active == 0 ? 63 : 20;
+        bool same = loaded.abCompare.active() == active && is(amount(loaded), live);
+        loaded.abCompare.toggle();
+        same = same && is(amount(loaded), 83 - live);
+        loaded.abCompare.toggle();
+        same = same && is(amount(loaded), live);
+        check(same, active == 0 ? "both slots load back, A active" : "both slots load back, B active");
+    }
+
+    // What the plugin saved before it kept the slots
+    ParticleBusProcessor older;
+    set(older, "amount", 41);
+    auto tree = older.parameters.copyState();
+    tree.setProperty("preset", 1, nullptr);
+    juce::MemoryBlock state;
+    juce::AudioProcessor::copyXmlToBinary(*tree.createXml(), state);
+    ParticleBusProcessor loaded;
+    set(loaded, "amount", 63);
+    loaded.abCompare.select(1);
+    loaded.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    check(loaded.abCompare.active() == 0 && loaded.getCurrentProgram() == 1 && is(amount(loaded), 41),
+          "an older project loads");
+    loaded.abCompare.toggle();
+    check(is(amount(loaded), 41), "a project without slots clears the old ones");
+}
+
 void testLatencyAndBypass() {
     for (double sampleRate : {44100.0, 48000.0, 88200.0, 96000.0, 192000.0}) {
         ParticleBusProcessor processor;
@@ -215,6 +259,7 @@ int main(int argc, char** argv) {
     testLiveChangesArrive();
     testPresetsKeepLevels();
     testStateRoundTrip();
+    testStateKeepsBothSlots();
     testLatencyAndBypass();
     if (argc > 1)
         for (int preset = 0; preset < 2; ++preset)
