@@ -75,7 +75,7 @@ public:
 private:
     static constexpr int kParticles = 720;
     static constexpr int kPixels = 2;         // of the canvas per point: sharp on a high-resolution screen
-    static constexpr int kStamp = 33;         // samples across the stored glow
+    static constexpr int kStamp = 129;         // samples across the stored glow
     static constexpr float kStretch = 1.22f;  // the orbits are a little wider than high
 
     struct Particle {

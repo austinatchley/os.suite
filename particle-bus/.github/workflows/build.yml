@@ -25,7 +25,7 @@ jobs:
       - name: Python packages
         run: pip install numpy scipy soundfile pytest clang-format==20.1.8
       - name: Formatting
-        run: clang-format --dry-run --Werror engine/include/pbus/*.h engine/t*/*.cpp plugin/Source/* plugin/tests/*
+        run: clang-format --dry-run --Werror engine/include/pbus/*.h engine/t*/*.cpp plugin/Source/*.* plugin/Source/view/* plugin/tests/*
       - name: Engine
         run: |
           cmake -S engine -B engine/build -G Ninja -DPBUS_WERROR=ON
