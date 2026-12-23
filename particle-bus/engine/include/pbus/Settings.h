@@ -38,11 +38,12 @@ struct Settings {
     double peakReleaseMs = 140;
     double sideLiftDb = 3;  // high-band side level at Amount 100
     double sideLiftAt200Db = 3.8;
-    double detectCentre = 1;  // 1: the compressor listens to the centre only
+    double midSideLiftAt200Db = 1.2;  // mid-band side level: none up to Amount 100, this much at 200
+    double detectCentre = 1;          // 1: the compressor listens to the centre only
     std::array<BandSettings, kBands> bands{{
         {-21.3, 1.09, 3, 550, 10, 4.1, 24, 1.8, 0.63, 0.4, 1.4},
         {-30.2, 1.43, 90, 180, 10, 6.1, 24, 1.68, 0.50, 3.4, 4.5},
-        {-15.3, 20, 1, 90, 3, 3.0, 24, 1.2, 0.296, 0, 1},
+        {-14.6, 20, 1, 90, 3, 3.0, 24, 1.9, 0.296, 0, 1},
     }};
     double amountOn = 1;   // 0: the character stage is out, as at Amount 0
     double limiterOn = 0;  // off: the export goes to a master project where os.limiter comes last
@@ -84,6 +85,7 @@ void visitSettings(SettingsType& s, Visitor&& visit) {
     visit("high_crossover", s.highCrossoverHz, 1000.0, 12000.0);
     visit("side_lift", s.sideLiftDb, -6.0, 6.0);
     visit("side_lift_200", s.sideLiftAt200Db, -6.0, 6.0);
+    visit("mid_side_lift_200", s.midSideLiftAt200Db, -6.0, 6.0);
     visit("detect_centre", s.detectCentre, 0.0, 1.0);
     visit("peak_ratio", s.peakRatio, 1.0, 20.0);
     visit("peak_release", s.peakReleaseMs, 5.0, 1000.0);
@@ -129,6 +131,7 @@ inline Settings drumBusPreset() {
     s.detectCentre = 0;
     s.sideLiftDb = 1;
     s.sideLiftAt200Db = 2;
+    s.midSideLiftAt200Db = 0;
     s.bands = {{
         {-16, 3.0, 40, 150, 20, 3.0, 24, 1.3, 0.5, 0, 0},
         {-20, 2.5, 30, 120, 10, 4.0, 24, 0.8, 0.5, 0, 0},

@@ -129,9 +129,13 @@ Gain of a centred sine at Amount 100, in dB, by input peak:
 
 `tests/test_measured.py` holds Master to these numbers. Known differences:
 
-- **Highs above −8 dBFS** come out 1 to 2 dB louder than the original. More saturation would fit better (drive 2),
-  but without oversampling it aliases: at drive 1.6 the error on hi-hats is −40 dB, at our 1.2 it is −45 dB.
-- **The sides of the mids** at Amount 150 and 200 lack the original's extra 0.4 and 1.2 dB.
+- **Loud highs** are within 0.7 dB of the original. A saturation drive of 2.2 would fit even better (0.4 dB), but it takes
+  0.4 dB of punch from drums that peak at 0 dBFS. We use 1.9.
+- **Drums** lose 0.1 to 0.3 dB of crest factor at Amount 100, where the original loses none.
+
+The saturation of the highs runs at four times the sample rate. Without that, a 9 kHz tone at −2 dBFS made false tones
+32 dB below it at a drive of 1.2, and 23 dB below it at 2. Now they are more than 90 dB below. This adds no latency: the
+high band doesn't need the long filters of the low crossover, so it has time to spare.
 
 ## The Master preset
 
@@ -139,6 +143,7 @@ Gain of a centred sine at Amount 100, in dB, by input peak:
 |---|---|---|
 | Thresholds, ratios, makeup, blend, saturation | see `Settings.h` | fitted to the measurements |
 | Side lift in the highs | +3 dB at 100, +3.8 dB at 200 | measured |
+| Side lift in the mids | none up to 100, +1.2 dB at 200 | measured |
 | Detection | centre only | measured |
 | Crossovers | 161 Hz, 2.52 kHz | screenshot, and agrees with the measurements |
 | Attack and release | see `Settings.h` | set close to the measurements |

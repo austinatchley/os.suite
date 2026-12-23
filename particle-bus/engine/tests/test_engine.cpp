@@ -227,6 +227,25 @@ TEST_CASE("Amount 0 returns the input itself, only later: the band split adds no
     }
 }
 
+TEST_CASE("oversampled saturation keeps the curve, and only delays what it doesn't change") {
+    for (double sampleRate : kSampleRates)
+        for (double drive : {0.0, 2.0}) {
+            pbus::OversampledSaturator saturator;
+            saturator.prepare(sampleRate);
+            double largest = 0;
+            const auto input = [sampleRate](int i) {
+                return 0.7 * std::sin(2 * osl::kPi * 300 * i / sampleRate);
+            };
+            for (int i = 0; i < 4000; ++i) {
+                const double out = saturator.process(input(i), drive);
+                if (i > 200)
+                    largest = std::max(largest, std::abs(out - pbus::saturate(input(i - saturator.kDelay), drive)));
+            }
+            CAPTURE(sampleRate);
+            CHECK(largest <= (drive > 0 ? 0.0005 : 0.0));
+        }
+}
+
 TEST_CASE("NaN and infinity count as silence") {
     Audio audio = noise(48000);
     audio.left[5] = std::numeric_limits<float>::quiet_NaN();

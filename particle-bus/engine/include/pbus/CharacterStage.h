@@ -1,4 +1,4 @@
-// What the Amount control turns up: three bands of parallel compression and saturation, and a wider top.
+// What the Amount control turns up: three bands of parallel compression and saturation, and more width.
 #pragma once
 #include <algorithm>
 #include <array>
@@ -6,22 +6,17 @@
 
 #include "pbus/Compressor.h"
 #include "pbus/Filters.h"
+#include "pbus/Saturator.h"
 
 namespace pbus {
-
-// A sine curve: odd harmonics only, mostly the third. Flat beyond the sine's peak. Small signals keep their
-// level whatever the drive.
-inline double saturate(double x, double drive) {
-    if (drive < 1e-6)
-        return x;
-    return std::sin(std::clamp(drive * x, -osl::kPi / 2, osl::kPi / 2)) / drive;
-}
 
 class CharacterStage {
 public:
     void prepare(double sampleRate) {
         for (auto& split : splits_)
-            split.prepare(sampleRate);
+            split.prepare(sampleRate, OversampledSaturator::kDelay);
+        for (auto& saturator : highSaturators_)
+            saturator.prepare(sampleRate);
         latency_ = ThreeBandSplit::delayFor(sampleRate);
     }
 
@@ -38,14 +33,17 @@ public:
             mixTarget_[i] = compressedShare(band.mix, amountTarget_);
         }
         const double beyond100 = std::max(0.0, amountTarget_ - 1);
-        sideGainTarget_ = osl::dbToGain(settings.sideLiftDb * std::min(1.0, amountTarget_) +
-                                        (settings.sideLiftAt200Db - settings.sideLiftDb) * beyond100);
+        sideGainTarget_[1] = osl::dbToGain(settings.midSideLiftAt200Db * beyond100);
+        sideGainTarget_[2] = osl::dbToGain(settings.sideLiftDb * std::min(1.0, amountTarget_) +
+                                           (settings.sideLiftAt200Db - settings.sideLiftDb) * beyond100);
         glideCoef_ = osl::msCoef(20, sampleRate);
     }
 
     void reset() {
         for (auto& split : splits_)
             split.reset();
+        for (auto& saturator : highSaturators_)
+            saturator.reset();
         for (auto& compressor : compressors_)
             compressor.reset();
         skipGlides();
@@ -58,12 +56,10 @@ public:
 
     void process(double& left, double& right) {
         amount_ = osl::glide(amount_, amountTarget_, glideCoef_);
-        sideGain_ = osl::glide(sideGain_, sideGainTarget_, glideCoef_);
         Bands leftBands = splits_[0].process(left);
         Bands rightBands = splits_[1].process(right);
         for (size_t i = 0; i < kBands; ++i)
             processBand(i, leftBands[i], rightBands[i]);
-        widen(leftBands[2], rightBands[2]);
         left = leftBands[0] + leftBands[1] + leftBands[2];
         right = rightBands[0] + rightBands[1] + rightBands[2];
     }
@@ -85,13 +81,21 @@ private:
         const double compressedGain = osl::dbToGain(makeupDb_[i] - reductionDb);
         const double gain = 1 + mix_[i] * (compressedGain - 1);
         const double drive = saturation_[i] * amount_;
-        left = saturate(left * gain, drive);
-        right = saturate(right * gain, drive);
+        if (i == 2) {  // its harmonics are the ones that would fold back
+            left = highSaturators_[0].process(left * gain, drive);
+            right = highSaturators_[1].process(right * gain, drive);
+        } else {
+            left = saturate(left * gain, drive);
+            right = saturate(right * gain, drive);
+        }
+        if (i > 0)
+            widen(i, left, right);
     }
 
-    void widen(double& left, double& right) const {
+    void widen(size_t i, double& left, double& right) {
+        sideGain_[i] = osl::glide(sideGain_[i], sideGainTarget_[i], glideCoef_);
         const double centre = 0.5 * (left + right);
-        const double side = 0.5 * (left - right) * sideGain_;
+        const double side = 0.5 * (left - right) * sideGain_[i];
         left = centre + side;
         right = centre - side;
     }
@@ -100,7 +104,8 @@ private:
     std::array<BandCompressor, kBands> compressors_;
     Bands makeupDb_{}, saturation_{};
     Bands mix_{}, mixTarget_{};
-    double sideGain_ = 1, sideGainTarget_ = 1;
+    std::array<OversampledSaturator, 2> highSaturators_;
+    Bands sideGain_{1, 1, 1}, sideGainTarget_{1, 1, 1};
     double amount_ = 0, amountTarget_ = 0;
     double glideCoef_ = 0;
     int latency_ = 0;

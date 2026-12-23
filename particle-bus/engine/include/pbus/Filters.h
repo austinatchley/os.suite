@@ -76,7 +76,8 @@ private:
 
 using Bands = std::array<double, kBands>;
 
-// Splits one channel into three bands that add up to exactly the input, `delay` samples later. Every frequency
+// Splits one channel into three bands that add up to exactly the input, `delay` samples later. The high band comes out
+// `highLead` samples before the others: it needs shorter filters, and its oversampling uses that time. Every frequency
 // gets that same delay, so the click and the body of a drum hit stay together. A split without latency would
 // delay the lows more than the highs, which costs drums about 1 dB of punch.
 class ThreeBandSplit {
@@ -84,10 +85,12 @@ public:
     // The low crossover sets how long the filters must be: 151 samples at 48 kHz, as in The God Particle.
     static int delayFor(double sampleRate) { return static_cast<int>(std::lround(151 * sampleRate / 48000)); }
 
-    void prepare(double sampleRate) {
+    void prepare(double sampleRate, int highLead) {
         delay_ = static_cast<size_t>(delayFor(sampleRate));
-        for (auto& filter : belowCrossover_)
-            filter.weights.assign(delay_ + 1, 0.0);
+        highLead_ = static_cast<size_t>(highLead);
+        belowCrossover_[0].prepare(delay_ + 1);
+        belowCrossover_[1].prepare(delay_ - highLead_ + 1);
+        waiting_.assign(highLead_ + 1, 0.0);
         history_.assign(2 * length(), 0.0);
         reset();
     }
@@ -99,7 +102,8 @@ public:
 
     void reset() {
         std::fill(history_.begin(), history_.end(), 0.0);
-        position_ = 0;
+        std::fill(waiting_.begin(), waiting_.end(), 0.0);
+        position_ = waitingPosition_ = 0;
     }
 
     Bands process(double x) {
@@ -109,8 +113,12 @@ public:
         position_ = (position_ + 1) % length();
         const double* centre = &history_[position_ + delay_];
         const double belowLow = belowCrossover_[0].process(centre);
-        const double belowHigh = belowCrossover_[1].process(centre);
-        return {belowLow, belowHigh - belowLow, *centre - belowHigh};
+        const double* highCentre = centre + highLead_;
+        const double belowHighEarly = belowCrossover_[1].process(highCentre);
+        waiting_[waitingPosition_] = belowHighEarly;
+        waitingPosition_ = (waitingPosition_ + 1) % waiting_.size();
+        const double belowHigh = waiting_[waitingPosition_];
+        return {belowLow, belowHigh - belowLow, *highCentre - belowHighEarly};
     }
 
 private:
@@ -118,6 +126,11 @@ private:
     struct LowPass {
         std::vector<double> weights;  // from the centre outwards
         double crossoverHz = 0;
+
+        void prepare(size_t reach) {
+            weights.assign(reach, 0.0);
+            crossoverHz = 0;
+        }
 
         void tune(double hz, double sampleRate) {
             if (hz == crossoverHz)
@@ -152,7 +165,9 @@ private:
 
     size_t length() const { return 2 * delay_ + 1; }
 
-    size_t delay_ = 0;
+    size_t delay_ = 0, highLead_ = 0;
+    std::vector<double> waiting_;  // holds the mids back until the lows are ready
+    size_t waitingPosition_ = 0;
     std::array<LowPass, 2> belowCrossover_;
     std::vector<double> history_;
     size_t position_ = 0;
