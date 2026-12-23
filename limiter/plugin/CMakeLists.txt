@@ -31,6 +31,7 @@ juce_add_plugin(OsLimiter
   DESCRIPTION "Zero-lookahead mastering limiter"
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   COPY_PLUGIN_AFTER_BUILD FALSE)
+os_sign_bundles(OsLimiter)
 
 target_sources(OsLimiter PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_include_directories(OsLimiter PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../cpp/include)
@@ -75,5 +76,5 @@ target_sources(osl_plugin_selftest PRIVATE tools/SelfTest.cpp Source/PluginProce
 target_include_directories(osl_plugin_selftest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../cpp/include)
 target_include_directories(osl_plugin_selftest SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../cpp/third_party)
 target_compile_definitions(osl_plugin_selftest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_VersionString="${PROJECT_VERSION}"
-  JucePlugin_Name="os.limiter" JUCE_STANDALONE_APPLICATION=1)
+  JucePlugin_Name="os.limiter" JUCE_STANDALONE_APPLICATION=1 JUCE_MODAL_LOOPS_PERMITTED=1)
 target_link_libraries(osl_plugin_selftest PRIVATE os_shared_ui juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
