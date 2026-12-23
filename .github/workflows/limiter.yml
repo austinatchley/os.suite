@@ -2,9 +2,9 @@ name: limiter
 on:
   push:
     branches: [main]
-    paths: ["limiter/**", ".github/workflows/limiter.yml"]
+    paths: ["limiter/**", "shared/**", ".github/workflows/limiter.yml"]
   pull_request:
-    paths: ["limiter/**", ".github/workflows/limiter.yml"]
+    paths: ["limiter/**", "shared/**", ".github/workflows/limiter.yml"]
   workflow_dispatch:
 
 concurrency:

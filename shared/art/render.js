@@ -1,4 +1,4 @@
-// Renders the knobs and keys to art/out: node render.js. finish.py turns them into plugin/Resources.
+// Renders the knobs and keys to art/out: node render.js. finish.py turns them into shared/panel.
 const {chromium} = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
 const types = {'.js': 'text/javascript', '.html': 'text/html'};
 const server = http.createServer((q, s) => fs.readFile(path.join(__dirname, q.url), (e, d) => {

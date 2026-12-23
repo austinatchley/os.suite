@@ -2,7 +2,7 @@
 #pragma once
 #include <memory>
 
-#include "Hardware.h"
+#include "ui/Theme.h"
 #include "ParticleField.h"
 
 namespace view {
@@ -37,7 +37,7 @@ public:
     }
     void setActive(bool active) { slider.setAlpha(active ? 1.0f : 0.45f); }
 
-    void paint(juce::Graphics& g) override { drawDisplay(g, getLocalBounds().toFloat().reduced(3)); }
+    void paint(juce::Graphics& g) override { ui::drawDisplay(g, getLocalBounds().toFloat().reduced(3)); }
 
     void paintOverChildren(juce::Graphics& g) override {
         const auto area = getLocalBounds().toFloat();
@@ -60,7 +60,7 @@ public:
 private:
     static constexpr int kKnob = 196, kReadout = 46;
 
-    struct Look : HardwareLook {
+    struct Look : ui::LookAndFeel {
         juce::Slider::SliderLayout getSliderLayout(juce::Slider& s) override {
             auto area = s.getLocalBounds();
             juce::Slider::SliderLayout layout;
@@ -69,7 +69,7 @@ private:
             return layout;
         }
         juce::Label* createSliderTextBox(juce::Slider& s) override {
-            auto* label = HardwareLook::createSliderTextBox(s);
+            auto* label = ui::LookAndFeel::createSliderTextBox(s);
             label->setFont(ui::mono(30, true));
             return label;
         }

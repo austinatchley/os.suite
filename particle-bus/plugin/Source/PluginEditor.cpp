@@ -9,20 +9,13 @@ constexpr int kTop = 60, kBottom = 452;
 constexpr float kDeepestDb = 12;  // the end of the compression meters
 constexpr float kQuietDb = -50;   // below this there is nothing to judge
 
-void paintSection(juce::Graphics& g, juce::Rectangle<int> bounds, const juce::String& name) {
-    view::SharedParts parts;
-    parts->panel.drawFrame(g, bounds.toFloat().expanded(3), 16, 4);
-    ui::legend(g, name, bounds.toFloat().reduced(12, 8).removeFromTop(14), col::dim.brighter(0.25f),
-               juce::Justification::left, 10);
-}
-
 juce::Rectangle<int> inside(juce::Rectangle<int> section) {
     return section.reduced(10).withTrimmedTop(20);
 }
 
 // The mark: a nucleus and one particle on its orbit.
 void paintMark(juce::Graphics& g, juce::Rectangle<float> area) {
-    view::drawDisplay(g, area);
+    ui::drawDisplay(g, area);
     const auto centre = area.getCentre();
     juce::Path orbit;
     orbit.addEllipse(juce::Rectangle<float>(20, 9).withCentre(centre));
@@ -143,7 +136,7 @@ void ParticleBusEditor::Body::resized() {
 
     area = inside(toneSection);
     // Three knobs, the lowest on one line with those of the other sections
-    const auto stack = [](juce::Rectangle<int> column, std::array<view::Knob*, 3> knobs) {
+    const auto stack = [](juce::Rectangle<int> column, std::array<ui::Knob*, 3> knobs) {
         constexpr int kHeight = 114;
         for (int i = 0; i < 3; ++i)
             knobs[static_cast<size_t>(i)]->setBounds(
@@ -209,39 +202,24 @@ void ParticleBusEditor::Body::mouseDown(const juce::MouseEvent& event) {
         onRestartReadings();
 }
 
-// The metal, the screws and the engraving: drawn once per window size.
+// The milling and the engraving. They only change with the tuning table, and the plate keeps them.
 void ParticleBusEditor::Body::paintSurfaces(juce::Graphics& g) const {
-    view::SharedParts parts;
-    parts->faceplate.draw(g, parts->faceplate.bounds().withHeight(2 * getHeight()), getLocalBounds().toFloat());
-    g.setColour(juce::Colours::white.withAlpha(0.13f));  // the light on the plate's upper edge
-    g.fillRect(0.0f, 0.0f, static_cast<float>(getWidth()), 1.0f);
-    for (const int x : {10, getWidth() - 10})
-        for (const int y : {10, getHeight() - 10})
-            parts->screw.draw(g, parts->screw.bounds(), juce::Rectangle<int>(17, 17).withCentre({x, y}).toFloat());
-    paintHeader(g);
-    paintSection(g, inputSection, "Input");
-    paintSection(g, toneSection, "Tone");
-    paintSection(g, amountSection, "");
-    paintSection(g, reductionSection, "Compression");
-    paintSection(g, limiterSection, "Limiter");
-    paintSection(g, outputSection, "Output");
-    view::drawDisplay(g, footer.toFloat());
-    view::drawDisplay(g, loudnessWell.toFloat());
+    paintMark(g, ui::markArea());
+    ui::drawName(g, "particle-bus", JucePlugin_VersionString);
+    ui::drawSection(g, inputSection, "Input");
+    ui::drawSection(g, toneSection, "Tone");
+    ui::drawSection(g, amountSection, "");
+    ui::drawSection(g, reductionSection, "Compression");
+    ui::drawSection(g, limiterSection, "Limiter");
+    ui::drawSection(g, outputSection, "Output");
+    ui::drawDisplay(g, footer.toFloat());
+    ui::drawDisplay(g, loudnessWell.toFloat());
     if (tuning.isVisible())
-        paintSection(g, tuning.getBounds().withTrimmedBottom(kMargin), "");
+        ui::drawSection(g, tuning.getBounds().withTrimmedBottom(kMargin), "");
 }
 
 void ParticleBusEditor::Body::paint(juce::Graphics& g) {
-    const float pixels = g.getInternalContext().getPhysicalPixelScaleFactor();
-    const int width = juce::roundToInt(pixels * static_cast<float>(getWidth()));
-    const int height = juce::roundToInt(pixels * static_cast<float>(getHeight()));
-    if (surfaces.getWidth() != width || surfaces.getHeight() != height) {
-        surfaces = juce::Image(juce::Image::RGB, width, height, false);
-        juce::Graphics plate(surfaces);
-        plate.addTransform(juce::AffineTransform::scale(pixels));
-        paintSurfaces(plate);
-    }
-    g.drawImage(surfaces, getLocalBounds().toFloat());
+    plate.draw(g, getLocalBounds(), [this](juce::Graphics& surface) { paintSurfaces(surface); });
 
     auto hint = inside(inputSection).withTrimmedBottom(122).removeFromBottom(30).toFloat();
     ui::legend(g, inputHint, hint, inputOnTarget ? col::accent : col::gr, juce::Justification::centred, 10.5f);
@@ -252,22 +230,6 @@ void ParticleBusEditor::Body::paint(juce::Graphics& g) {
     paintReductionTexts(g);
     paintLoudness(g);
     paintFooter(g);
-}
-
-void ParticleBusEditor::Body::paintHeader(juce::Graphics& g) const {
-    paintMark(g, juce::Rectangle<float>(20, 14, 30, 30));
-    juce::Rectangle<float> line(64, 12, 400, 34);
-    g.setFont(ui::sans(22, true).withExtraKerningFactor(0.04f));
-    const float osWidth = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), "os.");
-    g.setColour(col::accent);
-    g.drawText("os.", line.removeFromLeft(osWidth + 1), juce::Justification::centredLeft);
-    g.setColour(col::text);
-    g.setFont(ui::sans(22).withExtraKerningFactor(0.04f));
-    const float nameWidth = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), "particle-bus");
-    g.drawText("particle-bus", line.removeFromLeft(nameWidth + 14), juce::Justification::centredLeft);
-    g.setColour(col::dim);
-    g.setFont(ui::sans(10.5f));
-    g.drawText("by os.10  /  v" JucePlugin_VersionString, line.translated(2, 3), juce::Justification::centredLeft);
 }
 
 void ParticleBusEditor::Body::paintReductionTexts(juce::Graphics& g) const {

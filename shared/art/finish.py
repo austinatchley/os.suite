@@ -1,4 +1,4 @@
-"""Turns art/out into plugin/Resources: adds shadows to the parts, and makes the flat surfaces.
+"""Turns art/out into shared/panel: adds shadows to the parts, and makes the flat surfaces.
 
   node render.js && python finish.py        needs numpy, scipy and pillow
 """
@@ -10,7 +10,7 @@ from PIL import Image
 from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "plugin", "Resources")
+OUT = os.path.join(HERE, "..", "panel")
 WIDTH, HEIGHT = 1172, 860   # the panel with the tuning table open
 SCALE = 4                   # pixels per point in the frames that are cut into nine
 blur = ndimage.gaussian_filter

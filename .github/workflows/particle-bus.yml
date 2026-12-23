@@ -2,9 +2,9 @@ name: particle-bus
 on:
   push:
     branches: [main]
-    paths: ["particle-bus/**", ".github/workflows/particle-bus.yml"]
+    paths: ["particle-bus/**", "shared/**", "limiter/cpp/**", "limiter/fixtures/corpus/**", ".clang-format", ".github/workflows/particle-bus.yml"]
   pull_request:
-    paths: ["particle-bus/**", ".github/workflows/particle-bus.yml"]
+    paths: ["particle-bus/**", "shared/**", "limiter/cpp/**", "limiter/fixtures/corpus/**", ".clang-format", ".github/workflows/particle-bus.yml"]
   workflow_dispatch:
 
 concurrency:
