@@ -19,6 +19,13 @@ inline double saturate(double x, double drive) {
 
 class CharacterStage {
 public:
+    void prepare(double sampleRate) {
+        for (auto& split : splits_)
+            split.prepare(sampleRate);
+        latency_ = ThreeBandSplit::delayFor(sampleRate);
+    }
+
+    // Never allocates.
     void configure(const Settings& settings, double sampleRate) {
         for (auto& split : splits_)
             split.configure(settings, sampleRate);
@@ -61,6 +68,7 @@ public:
         right = rightBands[0] + rightBands[1] + rightBands[2];
     }
 
+    int latency() const { return latency_; }  // the same at every Amount
     double levelDb(int band) const { return compressors_[static_cast<size_t>(band)].levelDb(); }
     double reductionDb(int band) const { return compressors_[static_cast<size_t>(band)].reductionDb(); }
 
@@ -95,6 +103,7 @@ private:
     double sideGain_ = 1, sideGainTarget_ = 1;
     double amount_ = 0, amountTarget_ = 0;
     double glideCoef_ = 0;
+    int latency_ = 0;
 };
 
 }  // namespace pbus

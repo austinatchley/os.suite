@@ -1,7 +1,9 @@
-// The tone controls and the three-band split. Minimum phase, no latency.
+// The tone controls (minimum phase, no latency) and the three-band split (linear phase, a fixed delay).
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <vector>
 
 #include "osl/Dsp.h"
 #include "pbus/Settings.h"
@@ -59,13 +61,6 @@ inline Biquad bell(double hz, double sampleRate, double gainDb, double q) {
     return normalised(1 + alpha * a, -2 * std::cos(w), 1 - alpha * a, 1 + alpha / a, -2 * std::cos(w), 1 - alpha / a);
 }
 
-// The phase that a fourth-order Linkwitz-Riley low and high pass have when added together.
-inline Biquad crossoverAllPass(double hz, double sampleRate) {
-    const double w = 2 * osl::kPi * hz / sampleRate;
-    const double alpha = std::sin(w) * kButterworthQ;
-    return normalised(1 - alpha, -2 * std::cos(w), 1 + alpha, 1 + alpha, -2 * std::cos(w), 1 - alpha);
-}
-
 class ToneEq {
 public:
     void configure(const Settings& settings, double sampleRate) {
@@ -81,39 +76,86 @@ private:
 
 using Bands = std::array<double, kBands>;
 
-// Fourth-order Linkwitz-Riley split. The bands add up to the input with an all-pass phase: flat in level.
+// Splits one channel into three bands that add up to exactly the input, `delay` samples later. Every frequency
+// gets that same delay, so the click and the body of a drum hit stay together. A split without latency would
+// delay the lows more than the highs, which costs drums about 1 dB of punch.
 class ThreeBandSplit {
 public:
+    // The low crossover sets how long the filters must be: 151 samples at 48 kHz, as in The God Particle.
+    static int delayFor(double sampleRate) { return static_cast<int>(std::lround(151 * sampleRate / 48000)); }
+
+    void prepare(double sampleRate) {
+        delay_ = static_cast<size_t>(delayFor(sampleRate));
+        for (auto& filter : belowCrossover_)
+            filter.weights.assign(delay_ + 1, 0.0);
+        history_.assign(2 * length(), 0.0);
+        reset();
+    }
+
     void configure(const Settings& settings, double sampleRate) {
-        const double low = settings.lowCrossoverHz;
-        const double high = settings.highCrossoverHz;
-        for (size_t i = 0; i < 2; ++i) {
-            retune(belowLow_[i], Biquad::lowpass(low, sampleRate, kButterworthQ));
-            retune(aboveLow_[i], Biquad::highpass(low, sampleRate, kButterworthQ));
-            retune(belowHigh_[i], Biquad::lowpass(high, sampleRate, kButterworthQ));
-            retune(aboveHigh_[i], Biquad::highpass(high, sampleRate, kButterworthQ));
-        }
-        retune(lowBandPhase_, crossoverAllPass(high, sampleRate));
+        belowCrossover_[0].tune(settings.lowCrossoverHz, sampleRate);
+        belowCrossover_[1].tune(settings.highCrossoverHz, sampleRate);
     }
 
     void reset() {
-        for (Pair* pair : {&belowLow_, &aboveLow_, &belowHigh_, &aboveHigh_})
-            for (Biquad& filter : *pair)
-                filter.reset();
-        lowBandPhase_.reset();
+        std::fill(history_.begin(), history_.end(), 0.0);
+        position_ = 0;
     }
 
     Bands process(double x) {
-        const double rest = twice(aboveLow_, x);
-        return {lowBandPhase_.process(twice(belowLow_, x)), twice(belowHigh_, rest), twice(aboveHigh_, rest)};
+        // Written twice, so that the last `length()` samples are always in one piece
+        history_[position_] = x;
+        history_[position_ + length()] = x;
+        position_ = (position_ + 1) % length();
+        const double* centre = &history_[position_ + delay_];
+        const double belowLow = belowCrossover_[0].process(centre);
+        const double belowHigh = belowCrossover_[1].process(centre);
+        return {belowLow, belowHigh - belowLow, *centre - belowHigh};
     }
 
 private:
-    using Pair = std::array<Biquad, 2>;
-    static double twice(Pair& filters, double x) { return filters[1].process(filters[0].process(x)); }
+    // Symmetric low pass with the level curve of a fourth-order Linkwitz-Riley filter: 1 / (1 + (f / crossover)^4).
+    struct LowPass {
+        std::vector<double> weights;  // from the centre outwards
+        double crossoverHz = 0;
 
-    Pair belowLow_, aboveLow_, belowHigh_, aboveHigh_;
-    Biquad lowBandPhase_;
+        void tune(double hz, double sampleRate) {
+            if (hz == crossoverHz)
+                return;
+            crossoverHz = hz;
+            const double reach = static_cast<double>(weights.size());
+            const double step = std::sqrt(2.0) * osl::kPi * hz / sampleRate;
+            double sum = 0;
+            for (size_t i = 0; i < weights.size(); ++i) {
+                const double n = static_cast<double>(i);
+                const double fadeOut = 1 - (n / reach) * (n / reach);
+                weights[i] = std::exp(-step * n) * (std::cos(step * n) + std::sin(step * n)) * fadeOut;
+                sum += i == 0 ? weights[i] : 2 * weights[i];
+            }
+            for (double& weight : weights)
+                weight /= sum;
+        }
+
+        double process(const double* centre) const {
+            // Four sums side by side, which the compiler can calculate at once
+            std::array<double, 4> sums{};
+            const size_t count = weights.size();
+            size_t i = 1;
+            for (; i + 4 <= count; i += 4)
+                for (size_t k = 0; k < 4; ++k)
+                    sums[k] += weights[i + k] * (*(centre - (i + k)) + centre[i + k]);
+            for (; i < count; ++i)
+                sums[0] += weights[i] * (*(centre - i) + centre[i]);
+            return weights[0] * *centre + sums[0] + sums[1] + sums[2] + sums[3];
+        }
+    };
+
+    size_t length() const { return 2 * delay_ + 1; }
+
+    size_t delay_ = 0;
+    std::array<LowPass, 2> belowCrossover_;
+    std::vector<double> history_;
+    size_t position_ = 0;
 };
 
 }  // namespace pbus

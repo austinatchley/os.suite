@@ -29,6 +29,7 @@ public:
                 channel.assign(static_cast<size_t>(maxBlock_), 0.0f);
         glideCoef_ = osl::msCoef(20, sampleRate);
         eq_ = {};
+        character_.prepare(sampleRate);
         configure(settings);
         character_.reset();
         inputGain_ = inputGainTarget_;
@@ -59,8 +60,8 @@ public:
             processBlock(left + start, right + start, std::min(maxBlock_, frames - start));
     }
 
-    // The limiter's, whether it is on or off: switching it never shifts the timing.
-    int latency() const { return limiter_.latency(); }
+    // The band split's and the limiter's, whether they are on or off: no switch ever shifts the timing.
+    int latency() const { return character_.latency() + limiter_.latency(); }
 
     // ---- readouts ----
     double bandReductionDb(int band) const { return bandReductionDb_[static_cast<size_t>(band)]; }  // largest

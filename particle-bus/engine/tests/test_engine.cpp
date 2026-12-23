@@ -1,6 +1,7 @@
 // What the engine promises, whatever its tuning.
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <limits>
@@ -138,6 +139,52 @@ TEST_CASE("neither process nor configure allocates") {
     CHECK(allocationCount == before);
 }
 
+TEST_CASE("moving the crossovers while audio runs never allocates") {
+    for (double sampleRate : kSampleRates) {
+        Audio audio = noise(48000);
+        pbus::ParticleBus engine;
+        pbus::Settings settings;
+        engine.prepare(sampleRate, 256, settings);
+        const long before = allocationCount;
+        for (int start = 0; start + 256 <= audio.frames(); start += 256) {
+            settings.lowCrossoverHz = 40 + start % 760;  // the whole range of both settings
+            settings.highCrossoverHz = 1000 + start % 11000;
+            engine.configure(settings);
+            engine.process(&audio.left[static_cast<size_t>(start)], &audio.right[static_cast<size_t>(start)], 256);
+        }
+        CAPTURE(sampleRate);
+        CHECK(allocationCount == before);
+    }
+}
+
+TEST_CASE("the latency is no higher than The God Particle's") {
+    pbus::ParticleBus engine;
+    engine.prepare(48000, 512, {});
+    CHECK(engine.latency() <= 189);
+}
+
+TEST_CASE("the delay is the reported latency with the limiter and Amount on or off, at every sample rate") {
+    constexpr size_t kClick = 1000;
+    for (double sampleRate : kSampleRates)
+        for (double limiterOn : {0.0, 1.0})
+            for (double amountOn : {0.0, 1.0}) {
+                pbus::Settings settings;
+                settings.limiterOn = limiterOn;
+                settings.amountOn = amountOn;
+                pbus::ParticleBus engine;
+                engine.prepare(sampleRate, 512, settings);
+                Audio audio{std::vector<float>(8000), std::vector<float>(8000)};
+                audio.left[kClick] = audio.right[kClick] = 0.01f;
+                const auto out = processed(audio, settings, sampleRate).left;
+                const auto loudest = std::max_element(out.begin(), out.end(),
+                                                      [](float a, float b) { return std::abs(a) < std::abs(b); });
+                CAPTURE(sampleRate);
+                CAPTURE(limiterOn);
+                CAPTURE(amountOn);
+                CHECK(loudest - out.begin() == static_cast<int>(kClick) + engine.latency());
+            }
+}
+
 TEST_CASE("switching the limiter off leaves the chain before it, with the same delay") {
     const Audio input = noise(96000, 0.02f);  // quiet: the limiter has nothing to do
     pbus::Settings on = withLimiter();
@@ -148,6 +195,7 @@ TEST_CASE("switching the limiter off leaves the chain before it, with the same d
     CHECK(a.latency() == b.latency());
     // Without the limiter: identical to the stages before it, delayed
     pbus::CharacterStage character;
+    character.prepare(48000);
     character.configure(off, 48000);
     character.reset();
     Audio expected = input;
@@ -159,11 +207,24 @@ TEST_CASE("switching the limiter off leaves the chain before it, with the same d
         expected.right[i] = static_cast<float>(right);
     }
     const Audio unlimited = processed(input, off);
-    const auto latency = static_cast<size_t>(b.latency());
+    const auto latency = static_cast<size_t>(b.latency() - character.latency());
     CHECK(largestDifference(expected.left, unlimited.left, latency) < 1e-7);
     CHECK(largestDifference(expected.right, unlimited.right, latency) < 1e-7);
     // and with it, a signal far below the ceiling passes unchanged too
     CHECK(largestDifference(processed(input, on).left, unlimited.left) < 1e-6);
+}
+
+TEST_CASE("Amount 0 returns the input itself, only later: the band split adds no phase shift") {
+    pbus::Settings settings = withoutLimiter();
+    settings.amount = 0;
+    const Audio input = noise(96000);
+    for (double sampleRate : kSampleRates) {
+        pbus::ParticleBus engine;
+        engine.prepare(sampleRate, 512, settings);
+        CAPTURE(sampleRate);
+        const auto latency = static_cast<size_t>(engine.latency());
+        CHECK(largestDifference(input.left, processed(input, settings, sampleRate).left, latency) < 1e-6);
+    }
 }
 
 TEST_CASE("NaN and infinity count as silence") {

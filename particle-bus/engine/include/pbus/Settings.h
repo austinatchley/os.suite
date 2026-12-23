@@ -40,7 +40,7 @@ struct Settings {
     double sideLiftAt200Db = 3.8;
     double detectCentre = 1;  // 1: the compressor listens to the centre only
     std::array<BandSettings, kBands> bands{{
-        {-21.3, 1.09, 3, 550, 10, 4.1, 24, 1.63, 0.63, 0.4, 1.4},
+        {-21.3, 1.09, 3, 550, 10, 4.1, 24, 1.8, 0.63, 0.4, 1.4},
         {-30.2, 1.43, 90, 180, 10, 6.1, 24, 1.68, 0.50, 3.4, 4.5},
         {-15.3, 20, 1, 90, 3, 3.0, 24, 1.2, 0.296, 0, 1},
     }};

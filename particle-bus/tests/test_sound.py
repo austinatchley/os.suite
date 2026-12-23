@@ -84,13 +84,13 @@ def test_loudness_matching_removes_the_level_advantage(name):
 
 @pytest.mark.parametrize("peak_db", [-12, -6, 0])
 def test_amount_keeps_the_punch_of_drums(peak_db):
-    """The dynamics never lower the crest factor. (The crossovers' phase shift alone moves it by 1 dB here,
-    at any Amount, so the comparison is with Amount 0.)"""
+    """Amount 100 keeps the crest factor of the input. (The God Particle: 0 to +0.1 dB.) Crossovers that shift
+    the phase would cost about 1 dB here."""
     def crest_db(x):
         return engine.db(np.abs(x).max() / np.sqrt((x ** 2).mean()))
 
     x = peaking_at(drum_loop(), peak_db)
-    assert crest_db(engine.render(x)) > crest_db(engine.render(x, "amount=0")) - 0.1
+    assert crest_db(engine.render(x)) > crest_db(x) - 0.3
 
 
 def test_peaks_above_full_scale_survive_without_the_limiter():

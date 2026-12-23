@@ -135,14 +135,22 @@ void testStateRoundTrip() {
 }
 
 void testLatencyAndBypass() {
-    ParticleBusProcessor processor;
-    processor.prepareToPlay(kSampleRate, kBlock);
-    const int latency = processor.getLatencySamples();
-    set(processor, "limiter", 1);
-    processor.prepareToPlay(kSampleRate, kBlock);
-    check(latency > 0 && processor.getLatencySamples() == latency, "the limiter switch does not change the latency");
-    const auto bypassed = run(processor, [](int) {}, true);
-    check(largestDifference(noise(), bypassed, latency) <= 0.0f, "bypass is the input, delayed by the latency");
+    for (double sampleRate : {44100.0, 48000.0, 88200.0, 96000.0, 192000.0}) {
+        ParticleBusProcessor processor;
+        processor.prepareToPlay(sampleRate, kBlock);
+        const int latency = processor.getLatencySamples();
+        const juce::String at = " at " + juce::String(sampleRate, 0) + " Hz";
+        for (const char* id : {"limiter", "amount_on"})
+            for (float value : {0.0f, 1.0f}) {
+                set(processor, id, value);
+                processor.prepareToPlay(sampleRate, kBlock);
+                const juce::String what = juce::String(id) + " " + juce::String(value, 0) + " keeps the latency" + at;
+                check(latency > 0 && processor.getLatencySamples() == latency, what.toRawUTF8());
+            }
+        const auto bypassed = run(processor, [](int) {}, true);
+        const juce::String what = "bypass is the input, delayed by the latency" + at;
+        check(largestDifference(noise(), bypassed, latency) <= 0.0f, what.toRawUTF8());
+    }
 }
 
 void savePicture(ParticleBusEditor& editor, const juce::File& file) {

@@ -110,12 +110,19 @@ Gain of a centred sine at Amount 100, in dB, by input peak:
 - **Limiter:** 5 dB of drive by default and a ceiling of −0.1 dBFS. It limits samples, not true peaks: +0.17 dBTP on
   a mix and +2.4 dBTP on noise. The channels are at least partly linked. It lets go almost at once after a short
   peak and takes 0.5 to 0.7 s after a long one. It reports 189 samples of latency.
+- **Phase:** none of the bands is delayed more than the others: the group delay is the same within a few samples from
+  40 Hz to 10 kHz. With the limiter off, audio arrives 151 samples late.
 - **Drums:** on a kick, snare and hi-hat loop, Amount never lowers the crest factor (0 to +0.1 dB at 100 %, +0.7 to
   +0.9 dB at 200 %). The limiter does all the peak shaving.
 
 ### What fits
 
-- The third harmonic fits a sine curve with **one constant drive per band**, about 1.6.
+- Linear-phase crossovers with the same 151 samples of delay. Zero-latency ones delayed 100 Hz by 3.5 ms more than
+  the highs, which lowered the crest factor of the drum loop by 1 dB. Filters this short separate the lowest bands
+  less sharply, and longer ones (up to 360 samples) hardly improved the match.
+  They also ring faintly just before a hit, as the original does. In the last millisecond before a kick, ours stays 33 dB
+  below the hit and the original 35 dB; earlier than that, 43 dB and 50 dB.
+- The third harmonic fits a sine curve with **one constant drive per band**, 1.6 to 1.8.
 - The gain by Amount fits a compressed copy blended with the dry signal. The share grows evenly to Amount 100, then
   evenly to everything at 200, but each band needs its own share: 63, 50 and 30 %.
 - One plain threshold and ratio per band is then enough. A soft knee or a second, fast peak stage isn't needed.
@@ -124,9 +131,6 @@ Gain of a centred sine at Amount 100, in dB, by input peak:
 
 - **Highs above −8 dBFS** come out 1 to 2 dB louder than the original. More saturation would fit better (drive 2),
   but without oversampling it aliases: at drive 1.6 the error on hi-hats is −40 dB, at our 1.2 it is −45 dB.
-- **Phase:** our crossovers shift the phase, like most zero-latency ones, at every Amount. On the drum loop that
-  alone lowers the crest factor by 1 dB; the compression doesn't lower it further. We don't know how the original's
-  crossovers behave here.
 - **The sides of the mids** at Amount 150 and 200 lack the original's extra 0.4 and 1.2 dB.
 
 ## The Master preset
