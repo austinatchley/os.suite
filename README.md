@@ -1,22 +1,20 @@
 # os.suite
 
-The landing page for [os.particle-bus](https://github.com/austinatchley/os.particle-bus) and
-[os.limiter](https://github.com/austinatchley/os.limiter). Plain HTML, CSS and JavaScript, with no build step.
+Audio plugins for mixing and mastering, by os.10.
 
-```bash
-python3 -m http.server 8000
-```
-
-Then open http://localhost:8000. To host it, choose **Settings > Pages > Deploy from a branch**, `main`, `/ (root)`.
-
-## What to update when the plugins change
-
-| What | Where |
+| Folder | What it is |
 |---|---|
-| Versions, latency and formats | `index.html`, under `id="get"`. The limiter's latency is also in its introduction, and os.particle-bus's shows in the pictures |
-| Ceiling results, limiter figure and opening picture | `data/suite.json`, rendered from os.limiter `dae5016` |
-| Audio | `audio/`, with each file's loudness and peak in `data/suite.json`. Rendered from os.particle-bus `a727118` |
-| Pictures | `img/`: the plugins' own panels, drawn as hardware with three.js |
+| [`limiter`](limiter) | **os.limiter**: a mastering limiter that holds a true-peak ceiling |
+| [`particle-bus`](particle-bus) | **os.particle-bus**: compression, saturation and width for the mix bus or the drum bus |
+| [`site`](site) | The website |
 
-The audio is synthetic test material from os.limiter's corpus. Inter and JetBrains Mono are under the SIL Open Font
-License (`fonts/`).
+![os.particle-bus](particle-bus/docs/panel.png)
+
+![os.limiter](limiter/docs/plugin_ui.png)
+
+Each plugin has its own README, version number and tests. Run its commands from inside its folder. CI checks a plugin
+when something in its folder changes; open a run under **Actions** to download the Windows build.
+
+The plugins used to live in [os.limiter](https://github.com/austinatchley/os.limiter) and
+[os.particle-bus](https://github.com/austinatchley/os.particle-bus). Their commits came along, and older issues and pull
+requests are still there.

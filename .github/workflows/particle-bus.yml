@@ -1,0 +1,86 @@
+name: particle-bus
+on:
+  push:
+    branches: [main]
+    paths: ["particle-bus/**", ".github/workflows/particle-bus.yml"]
+  pull_request:
+    paths: ["particle-bus/**", ".github/workflows/particle-bus.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: particle-bus
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: System packages (JUCE, and xvfb for the editor)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build xvfb libasound2-dev libfreetype-dev \
+            libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libgl1-mesa-dev
+      - name: Python packages
+        run: pip install numpy scipy soundfile pytest clang-format==20.1.8
+      - name: Formatting
+        run: clang-format --dry-run --Werror engine/include/pbus/*.h engine/t*/*.cpp plugin/Source/*.* plugin/Source/view/* plugin/tests/*
+      - name: Engine
+        run: |
+          cmake -S engine -B engine/build -G Ninja -DPBUS_WERROR=ON
+          cmake --build engine/build
+          engine/build/pbus_tests
+      - name: Engine tests under ASan and UBSan
+        run: |
+          cmake -S engine -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPBUS_SANITIZE=ON
+          cmake --build build-asan --target pbus_tests
+          build-asan/pbus_tests
+      - name: Sound and kit tests
+        run: python -m pytest -q tests
+      - name: Plugin
+        run: |
+          cmake -S plugin -B plugin/build -G Ninja
+          cmake --build plugin/build --target ParticleBus_VST3 pbus_plugin_tests
+          xvfb-run -a plugin/build/pbus_plugin_tests_artefacts/Release/pbus_plugin_tests .
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip
+          unzip -q pluginval.zip
+          xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process \
+            --validate plugin/build/ParticleBus_artefacts/Release/VST3/os-particle-bus.vst3
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Engine (MSVC)
+        run: |
+          cmake -S engine -B engine/build -DPBUS_WERROR=ON
+          cmake --build engine/build --config Release --parallel
+          engine/build/Release/pbus_tests.exe
+      - name: Plugin
+        run: |
+          cmake -S plugin -B plugin/build
+          cmake --build plugin/build --config Release --parallel --target ParticleBus_VST3 ParticleBus_Standalone pbus_plugin_tests
+          plugin/build/pbus_plugin_tests_artefacts/Release/pbus_plugin_tests.exe
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse plugin/build/ParticleBus_artefacts/Release/VST3/os-particle-bus.vst3 dist/
+          Copy-Item plugin/build/ParticleBus_artefacts/Release/Standalone/os-particle-bus.exe dist/
+          Copy-Item engine/build/Release/pbus_render.exe dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: os-particle-bus-windows
+          path: particle-bus/dist

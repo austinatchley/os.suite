@@ -1,0 +1,23 @@
+{
+  "_doc": "Plugin default: bass-aware threshold, correlation link, wavelength-tracked window, one-pole release (35 ms at Character 50), 3-pole critically damped smoother, strict TP.",
+  "character": 0.5,
+  "detector": {
+    "type": "bass_aware"
+  },
+  "linker": {
+    "type": "correlation"
+  },
+  "window": {
+    "type": "lf_tracked"
+  },
+  "release": {
+    "type": "one_pole"
+  },
+  "smoother": {
+    "type": "cascade",
+    "order": 3
+  },
+  "tp": {
+    "type": "lookahead_hann"
+  }
+}

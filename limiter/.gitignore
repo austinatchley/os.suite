@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+bench_out/
+cpp/build/
+*.wav
+.pytest_cache/
+plugin/build/
+tmp/
+*.bundle
+*.zip
+
+# corpus fixtures (frozen; first exported from the retired Python reference)
+!fixtures/corpus/*.wav
+build-plugin-asan/
+art/node_modules
+art/out/

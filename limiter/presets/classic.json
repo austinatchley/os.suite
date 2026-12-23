@@ -1,0 +1,19 @@
+{
+  "_doc": "Textbook zero-lookahead limiter baseline: full link, no hold window, one-pole release, 1-pole smoother.",
+  "character": 0.5,
+  "linker": {
+    "type": "fixed",
+    "amount": 1.0
+  },
+  "window": {
+    "type": "none"
+  },
+  "release": {
+    "type": "one_pole",
+    "release_ms": 63.2456
+  },
+  "smoother": {
+    "type": "cascade",
+    "order": 1
+  }
+}

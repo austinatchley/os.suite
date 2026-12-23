@@ -1,0 +1,20 @@
+{
+  "_doc": "Character 100: cleanest low end, quick release so detail is kept.",
+  "character": 1.0,
+  "detector": {
+    "type": "bass_aware"
+  },
+  "linker": {
+    "type": "correlation"
+  },
+  "window": {
+    "type": "lf_tracked"
+  },
+  "release": {
+    "type": "one_pole"
+  },
+  "smoother": {
+    "type": "cascade",
+    "order": 3
+  }
+}
