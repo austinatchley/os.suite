@@ -47,6 +47,14 @@ target_compile_definitions(ParticleBus PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
 target_link_libraries(ParticleBus PRIVATE os_limiter os_limiter_look juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
+if(APPLE)
+  # JUCE signs the VST3 and then adds moduleinfo.json, which breaks the signature: sign the finished bundle again
+  add_custom_command(TARGET ParticleBus_VST3 POST_BUILD
+    COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:ParticleBus_VST3>"
+    COMMAND codesign --verify --deep --strict "$<TARGET_BUNDLE_DIR:ParticleBus_VST3>"
+    VERBATIM)
+endif()
+
 # Checks the processor against the engine. With a file name it also draws the editor to a PNG.
 juce_add_console_app(pbus_plugin_tests PRODUCT_NAME "pbus_plugin_tests")
 target_sources(pbus_plugin_tests PRIVATE tests/PluginTests.cpp ${PLUGIN_SOURCES})
