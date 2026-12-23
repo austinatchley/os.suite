@@ -2,7 +2,7 @@
 #pragma once
 #include <array>
 
-#include "Hardware.h"
+#include "ui/Theme.h"
 
 namespace view {
 
@@ -21,7 +21,7 @@ public:
 
     void paint(juce::Graphics& g) override {
         const auto area = getLocalBounds().toFloat().reduced(3);
-        drawDisplay(g, area);
+        ui::drawDisplay(g, area);
         const auto chart = area.reduced(1.5f, 2);
         g.setColour(juce::Colours::white.withAlpha(0.05f));
         for (int line = 1; line < 4; ++line)

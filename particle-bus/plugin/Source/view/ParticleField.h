@@ -5,7 +5,7 @@
 #include <cmath>
 #include <vector>
 
-#include "Theme.h"
+#include "ui/Theme.h"
 #include "pbus/Settings.h"
 
 namespace view {

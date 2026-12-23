@@ -10,6 +10,7 @@
 #include "osl/Meters.h"
 #include "OutputStage.h"
 #include "Presets.h"
+#include "ui/ABCompare.h"
 
 // Engine swap: structural changes (component types) build a fresh, fully prepared osl::Limiter on
 // the message thread and hand it to the audio thread through an atomic pointer. The audio thread

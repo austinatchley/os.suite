@@ -2,7 +2,7 @@
 #pragma once
 #include <vector>
 
-#include "Hardware.h"
+#include "ui/Theme.h"
 
 namespace view {
 
@@ -31,7 +31,7 @@ public:
 
     void paint(juce::Graphics& g) override {
         const auto track = trackArea();
-        drawDisplay(g, track.expanded(3));
+        ui::drawDisplay(g, track.expanded(3));
         paintSegments(g, track);
         paintTicks(g, track);
         if (hasTarget())

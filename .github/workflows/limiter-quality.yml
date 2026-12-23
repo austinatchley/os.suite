@@ -4,9 +4,9 @@ name: limiter-quality
 on:
   push:
     branches: [main]
-    paths: ["limiter/**", ".github/workflows/limiter-quality.yml"]
+    paths: ["limiter/**", "shared/**", ".clang-format", ".github/workflows/limiter-quality.yml"]
   pull_request:
-    paths: ["limiter/**", ".github/workflows/limiter-quality.yml"]
+    paths: ["limiter/**", "shared/**", ".clang-format", ".github/workflows/limiter-quality.yml"]
   workflow_dispatch:
 
 defaults:
@@ -22,7 +22,7 @@ jobs:
       - name: clang-format (.clang-format; the version matters)
         run: |
           pipx install clang-format==20.1.8
-          git ls-files '*.h' '*.cpp' ':!cpp/third_party' | xargs clang-format --dry-run --Werror
+          git ls-files '*.h' '*.cpp' ':(top)shared/*.h' ':!cpp/third_party' | xargs clang-format --dry-run --Werror
   strict-clang:
     # Same strict set as the GCC build below, with clang, whose -Wconversion includes -Wsign-conversion.
     runs-on: ubuntu-24.04

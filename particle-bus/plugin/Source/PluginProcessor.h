@@ -4,10 +4,9 @@
 #include <atomic>
 #include <vector>
 
-#include <Presets.h>  // os.limiter's: ABCompare
-
 #include "osl/Meters.h"
 #include "pbus/ParticleBus.h"
+#include "ui/ABCompare.h"
 
 // The engine as a plugin. Every setting is a host parameter with the name it has in pbus::visitSettings, and all
 // of them can change while audio runs.

@@ -1,9 +1,11 @@
 #pragma once
 #include "PluginProcessor.h"
+#include "Displays.h"
+#include "PresetBar.h"
+#include "ui/ABBar.h"
 #include "ui/Panel.h"
 #include "ui/Theme.h"
 #include "ui/Widgets.h"
-#include "ui/Header.h"
 
 // Fixed-aspect, freely scalable editor: everything is laid out at a 980x520 design size inside
 // `Body`, which the editor scales with an affine transform.

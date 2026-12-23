@@ -1,5 +1,4 @@
 """Runs the built engine, and an independent true-peak reference."""
-import glob
 import os
 import subprocess
 import tempfile
@@ -50,13 +49,9 @@ def render_os_limiter(x, *settings, fs=FS):
 
 
 def corpus(name):
-    """A stereo clip from os.limiter's test corpus (48 kHz), which comes with the pinned dependency."""
-    folders = [os.environ.get("OSLIMITER_DIR", "")] + glob.glob(os.path.join(ROOT, "*", "build", "_deps", "oslimiter-src"))
-    for folder in folders:
-        path = os.path.join(folder, "fixtures", "corpus", name + ".wav")
-        if folder and os.path.exists(path):
-            return sf.read(path, always_2d=True)[0]
-    raise FileNotFoundError(name + ": build the engine first, or set OSLIMITER_DIR to an os.limiter checkout")
+    """A stereo clip from os.limiter's test corpus (48 kHz)."""
+    path = os.path.join(ROOT, "..", "limiter", "fixtures", "corpus", name + ".wav")
+    return sf.read(path, always_2d=True)[0]
 
 
 def db(x):

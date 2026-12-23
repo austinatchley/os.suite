@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "ParticleField.h"
-#include "Hardware.h"
+#include "ui/Theme.h"
 
 namespace view {
 
@@ -34,7 +34,7 @@ public:
     void paint(juce::Graphics& g) override {
         for (const auto* fields : {&bandFields_, &sharedFields_})
             for (const auto& field : *fields)
-                drawDisplay(g, field->slider.getBounds().toFloat().reduced(2, 1));
+                ui::drawDisplay(g, field->slider.getBounds().toFloat().reduced(2, 1));
         for (int band = 0; band < pbus::kBands; ++band)
             ui::legend(g, pbus::kBandNames[band],
                        juce::Rectangle<int>(kBandX + band * kColumn, 6, kColumn - 10, 16).toFloat(), bandColour(band));
