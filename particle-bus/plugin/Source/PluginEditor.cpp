@@ -5,19 +5,15 @@ namespace col = ui::col;
 namespace {
 
 constexpr int kWidth = 1172, kPanelHeight = 524, kMargin = 18, kGap = 12;
-constexpr int kTop = 62, kBottom = 452;
-constexpr float kQuietDb = -50;  // below this there is nothing to judge
+constexpr int kTop = 60, kBottom = 452;
+constexpr float kDeepestDb = 12;  // the end of the compression meters
+constexpr float kQuietDb = -50;   // below this there is nothing to judge
 
 void paintSection(juce::Graphics& g, juce::Rectangle<int> bounds, const juce::String& name) {
-    const auto area = bounds.toFloat();
-    g.setColour(juce::Colours::black.withAlpha(0.35f));
-    g.fillRoundedRectangle(area.translated(0, 2), 8);
-    g.setGradientFill({juce::Colour(0xff202328), area.getX(), area.getY(), juce::Colour(0xff191b1f), area.getX(),
-                       area.getBottom(), false});
-    g.fillRoundedRectangle(area, 8);
-    g.setColour(juce::Colours::white.withAlpha(0.05f));
-    g.drawRoundedRectangle(area.reduced(0.5f), 8, 1);
-    ui::legend(g, name, area.reduced(12, 8).removeFromTop(14), col::dim, juce::Justification::left, 10);
+    view::SharedParts parts;
+    parts->panel.drawFrame(g, bounds.toFloat().expanded(3), 16, 4);
+    ui::legend(g, name, bounds.toFloat().reduced(12, 8).removeFromTop(14), col::dim.brighter(0.25f),
+               juce::Justification::left, 10);
 }
 
 juce::Rectangle<int> inside(juce::Rectangle<int> section) {
@@ -26,10 +22,7 @@ juce::Rectangle<int> inside(juce::Rectangle<int> section) {
 
 // The mark: a nucleus and one particle on its orbit.
 void paintMark(juce::Graphics& g, juce::Rectangle<float> area) {
-    g.setColour(col::well);
-    g.fillRoundedRectangle(area, 6);
-    g.setColour(col::accentDim);
-    g.drawRoundedRectangle(area, 6, 1);
+    view::drawDisplay(g, area);
     const auto centre = area.getCentre();
     juce::Path orbit;
     orbit.addEllipse(juce::Rectangle<float>(20, 9).withCentre(centre));
@@ -57,7 +50,7 @@ ParticleBusEditor::Body::Body(ParticleBusProcessor& owner)
         auto& key = presetKeys[static_cast<size_t>(i)];
         key.setTooltip(i == 0
                            ? "For the whole mix. The limiter is off: export as 32-bit float and limit when mastering."
-                           : "For the drum bus, with the limiter on. A first guess: tune it by ear.");
+                           : "For the drum bus: glue with medium punch, and the limiter on.");
         key.onClick = [this, i] {
             processor.setCurrentProgram(i);
         };
@@ -96,11 +89,13 @@ ParticleBusEditor::Body::Body(ParticleBusProcessor& owner)
     inputMeter.setTooltip("Peak level after Input. The box is the target: it lights up when you are in it.");
     addAndMakeVisible(inputMeter);
     for (int band = 0; band < pbus::kBands; ++band) {
-        auto meter = std::make_unique<view::TargetMeter>(view::TargetMeter::Shape::row, 0.0f, 8.0f, col::gr);
-        meter->ticks = {0, 2, 4, 6, 8};
+        auto meter = std::make_unique<view::TargetMeter>(view::TargetMeter::Shape::row, 0.0f, kDeepestDb, col::gr);
+        meter->ticks = {0, 3, 6, 9, 12};
         meter->setTooltip("Compression in this band, in dB. If it misses its box, use the EQ or fix the mix.");
         addAndMakeVisible(*meter);
         reductionMeters.push_back(std::move(meter));
+        reductionTraces.push_back(std::make_unique<view::ReductionTrace>(view::bandColour(band)));
+        addAndMakeVisible(*reductionTraces.back());
     }
     limiterMeter.ticks = {0, 3, 6, 9, 12};
     limiterMeter.setTooltip("How much the limiter turns down, true-peak stage included.");
@@ -147,9 +142,14 @@ void ParticleBusEditor::Body::resized() {
     inputMeter.setBounds(area.withTrimmedTop(18).withSizeKeepingCentre(74, area.getHeight() - 18).translated(-9, 9));
 
     area = inside(toneSection);
-    const int knobHeight = area.getHeight() / 3;
-    for (auto* knob : {&high, &mid, &low})
-        knob->setBounds(area.removeFromTop(knobHeight).withTrimmedBottom(5));
+    // Three knobs, the lowest on one line with those of the other sections
+    const auto stack = [](juce::Rectangle<int> column, std::array<view::Knob*, 3> knobs) {
+        constexpr int kHeight = 114;
+        for (int i = 0; i < 3; ++i)
+            knobs[static_cast<size_t>(i)]->setBounds(
+                column.withHeight(kHeight).translated(0, i * (column.getHeight() - kHeight) / 2));
+    };
+    stack(area, {&high, &mid, &low});
 
     area = amountSection.reduced(10);
     auto keys = area.removeFromBottom(32);
@@ -160,16 +160,17 @@ void ParticleBusEditor::Body::resized() {
     area = inside(reductionSection);
     centreKey.setBounds(area.removeFromBottom(32));
     const int bandHeight = area.getHeight() / pbus::kBands;
-    for (int band = pbus::kBands - 1; band >= 0; --band)
-        reductionMeters[static_cast<size_t>(band)]->setBounds(
-            area.removeFromTop(bandHeight).withTrimmedTop(28).withHeight(48).expanded(2, 0));
+    for (int band = pbus::kBands - 1; band >= 0; --band) {
+        auto cell = area.removeFromTop(bandHeight).withTrimmedTop(20).expanded(2, 0);
+        reductionMeters[static_cast<size_t>(band)]->setBounds(cell.removeFromTop(40));
+        reductionTraces[static_cast<size_t>(band)]->setBounds(cell.removeFromTop(38).reduced(3, 0));
+    }
 
     area = inside(limiterSection);
     limiterMeter.setBounds(area.removeFromRight(36).expanded(4, 0));
     area.removeFromRight(6);
-    limiterKey.setBounds(limiterSection.withHeight(34).removeFromRight(56).reduced(8, 6));
-    for (auto* knob : {&drive, &ceiling, &character})
-        knob->setBounds(area.removeFromTop(knobHeight).withTrimmedBottom(5));
+    limiterKey.setBounds(limiterSection.withHeight(34).removeFromRight(58).reduced(7, 4));
+    stack(area, {&drive, &ceiling, &character});
 
     area = inside(outputSection);
     outputMeter.setBounds(area.removeFromRight(36).expanded(4, 0));
@@ -178,7 +179,7 @@ void ParticleBusEditor::Body::resized() {
     loudnessWell = area.withTrimmedBottom(14);
 
     footer = {kMargin, kBottom + 12, kWidth - 2 * kMargin, 44};
-    tuningKey.setBounds(footer.withTrimmedRight(12).removeFromRight(96).withSizeKeepingCentre(96, 26));
+    tuningKey.setBounds(footer.withTrimmedRight(12).removeFromRight(100).withSizeKeepingCentre(100, 30));
     tuning.setBounds(kMargin, kPanelHeight, kWidth - 2 * kMargin, view::TuningTable::kHeight);
 }
 
@@ -198,7 +199,8 @@ void ParticleBusEditor::Body::repaintChangedText() {
     for (size_t band = 0; band < reductionPeakDb.size(); ++band)
         reductions << one(reductionPeakDb[band]) << (reductionMeters[band]->onTarget() ? "on " : "");
     check(1, reductions, reductionSection);
-    check(2, one(shortTermLufs) + one(integratedLufs) + one(truePeakMaxDb), loudnessWell.expanded(4));
+    check(2, one(shortTermLufs) + one(integratedLufs) + one(truePeakMaxDb) + one(loudnessDifferenceDb),
+          loudnessWell.expanded(4));
     check(3, guide + juce::String(processor.getLatencySamples()), footer);
 }
 
@@ -207,14 +209,15 @@ void ParticleBusEditor::Body::mouseDown(const juce::MouseEvent& event) {
         onRestartReadings();
 }
 
-void ParticleBusEditor::Body::paint(juce::Graphics& g) {
-    g.setGradientFill({col::plateHi, 0, 0, col::plateLo, 0, static_cast<float>(kPanelHeight), false});
-    g.fillAll();
-    juce::Random random(7);  // a faint brushed grain
-    for (int y = 0; y < getHeight(); y += 2) {
-        g.setColour(juce::Colours::white.withAlpha(0.006f + 0.008f * random.nextFloat()));
-        g.drawHorizontalLine(y, 0, static_cast<float>(getWidth()));
-    }
+// The metal, the screws and the engraving: drawn once per window size.
+void ParticleBusEditor::Body::paintSurfaces(juce::Graphics& g) const {
+    view::SharedParts parts;
+    parts->faceplate.draw(g, parts->faceplate.bounds().withHeight(2 * getHeight()), getLocalBounds().toFloat());
+    g.setColour(juce::Colours::white.withAlpha(0.13f));  // the light on the plate's upper edge
+    g.fillRect(0.0f, 0.0f, static_cast<float>(getWidth()), 1.0f);
+    for (const int x : {10, getWidth() - 10})
+        for (const int y : {10, getHeight() - 10})
+            parts->screw.draw(g, parts->screw.bounds(), juce::Rectangle<int>(17, 17).withCentre({x, y}).toFloat());
     paintHeader(g);
     paintSection(g, inputSection, "Input");
     paintSection(g, toneSection, "Tone");
@@ -222,13 +225,26 @@ void ParticleBusEditor::Body::paint(juce::Graphics& g) {
     paintSection(g, reductionSection, "Compression");
     paintSection(g, limiterSection, "Limiter");
     paintSection(g, outputSection, "Output");
+    view::drawDisplay(g, footer.toFloat());
+    view::drawDisplay(g, loudnessWell.toFloat());
     if (tuning.isVisible())
         paintSection(g, tuning.getBounds().withTrimmedBottom(kMargin), "");
+}
+
+void ParticleBusEditor::Body::paint(juce::Graphics& g) {
+    const float pixels = g.getInternalContext().getPhysicalPixelScaleFactor();
+    const int width = juce::roundToInt(pixels * static_cast<float>(getWidth()));
+    const int height = juce::roundToInt(pixels * static_cast<float>(getHeight()));
+    if (surfaces.getWidth() != width || surfaces.getHeight() != height) {
+        surfaces = juce::Image(juce::Image::RGB, width, height, false);
+        juce::Graphics plate(surfaces);
+        plate.addTransform(juce::AffineTransform::scale(pixels));
+        paintSurfaces(plate);
+    }
+    g.drawImage(surfaces, getLocalBounds().toFloat());
 
     auto hint = inside(inputSection).withTrimmedBottom(122).removeFromBottom(30).toFloat();
-    g.setFont(ui::sans(11.5f, true));
-    g.setColour(inputOnTarget ? col::accent : col::gr);
-    g.drawText(inputHint, hint, juce::Justification::centred);
+    ui::legend(g, inputHint, hint, inputOnTarget ? col::accent : col::gr, juce::Justification::centred, 10.5f);
     g.setFont(ui::mono(12, true));
     g.setColour(col::text);
     g.drawText(ui::fmtDb(inputPeakDb) + " dB", inside(inputSection).removeFromTop(16), juce::Justification::centred);
@@ -257,7 +273,7 @@ void ParticleBusEditor::Body::paintHeader(juce::Graphics& g) const {
 void ParticleBusEditor::Body::paintReductionTexts(juce::Graphics& g) const {
     for (int band = 0; band < pbus::kBands; ++band) {
         const auto& meter = *reductionMeters[static_cast<size_t>(band)];
-        auto line = meter.getBounds().withY(meter.getY() - 20).withHeight(18).reduced(6, 0).toFloat();
+        auto line = meter.getBounds().withY(meter.getY() - 17).withHeight(18).reduced(6, 0).toFloat();
         const auto dot = line.removeFromLeft(12).withSizeKeepingCentre(6, 6).translated(-3, 0);
         g.setColour(view::bandColour(band));
         g.fillEllipse(dot);
@@ -270,35 +286,40 @@ void ParticleBusEditor::Body::paintReductionTexts(juce::Graphics& g) const {
 }
 
 void ParticleBusEditor::Body::paintLoudness(juce::Graphics& g) const {
-    ui::drawWell(g, loudnessWell.toFloat(), 6);
-    auto area = loudnessWell.reduced(9, 7).toFloat();
-    const float height = area.getHeight() / 3;
-    const auto row = [&](const char* name, const juce::String& text, const char* unit, juce::Colour colour) {
-        auto cell = area.removeFromTop(height);
-        ui::legend(g, name, cell.removeFromTop(13), col::accent.withAlpha(0.6f), juce::Justification::centredLeft, 9);
-        auto line = cell.removeFromTop(24);
-        g.setColour(colour);
-        g.setFont(ui::mono(18, true));
-        g.drawText(text, line, juce::Justification::centredLeft);
-        g.setColour(colour.withAlpha(0.55f));
+    auto area = loudnessWell.reduced(9, 8).toFloat();
+    const float step = (area.getHeight() - 52) / 3;
+    const auto row = [&](const char* name, const juce::String& text, const char* unit, juce::Colour colour, bool main) {
+        auto cell = area.removeFromTop(main ? 52 : step);
+        if (!main) {
+            g.setColour(juce::Colours::white.withAlpha(0.08f));
+            g.fillRect(cell.removeFromTop(0.8f));
+            cell.removeFromTop(6);
+        }
+        auto line = cell.removeFromTop(12);
+        ui::legend(g, name, line, colour.withAlpha(0.65f), juce::Justification::centredLeft, 9);
         g.setFont(ui::sans(9));
-        g.drawText(unit, line.withTrimmedBottom(3), juce::Justification::bottomRight);
+        g.drawText(unit, line, juce::Justification::centredRight);
+        g.setFont(ui::mono(main ? 27.0f : 18.0f, true));
+        g.setColour(colour);
+        g.drawText(text, cell.removeFromTop(main ? 32 : 24), juce::Justification::centredLeft);
     };
     const bool over = processor.settings().limiterOn > 0.5 && truePeakMaxDb > processor.settings().ceilingDb + 0.05;
-    row("SHORT", ui::fmtLufs(shortTermLufs), "LUFS", col::accent);
-    row("INTEGR.", ui::fmtLufs(integratedLufs), "LUFS", col::accent);
-    row("PEAK", ui::fmtDb(truePeakMaxDb), "dBTP", over ? col::over : col::accent);
+    row("SHORT", ui::fmtLufs(shortTermLufs), "LUFS", col::accent, true);
+    row("INTEGR.", ui::fmtLufs(integratedLufs), "LUFS", col::accent, false);
+    row("PEAK", ui::fmtDb(truePeakMaxDb), "dBTP", over ? col::over : col::accent, false);
+    row("VS INPUT", (loudnessDifferenceDb > 0 ? "+" : "") + juce::String(loudnessDifferenceDb, 1), "dB",
+        loudnessDifferenceDb > 0.5f ? col::gr : col::accent, false);
 }
 
 void ParticleBusEditor::Body::paintFooter(juce::Graphics& g) const {
     const auto ribbon = footer.toFloat();
-    g.setColour(juce::Colours::black.withAlpha(0.25f));
-    g.fillRoundedRectangle(ribbon, 8);
-    g.setColour(juce::Colours::white.withAlpha(0.04f));
-    g.drawRoundedRectangle(ribbon.reduced(0.5f), 8, 1);
     auto line = ribbon.reduced(16, 0);
-    g.setColour(col::accent);
-    g.fillEllipse(line.removeFromLeft(16).withSizeKeepingCentre(7, 7).translated(-4, 0));
+    const auto lamp = line.removeFromLeft(16).withSizeKeepingCentre(7, 7).translated(-4, 0);
+    const auto colour = inputPeakDb <= kQuietDb ? col::dim : inputOnTarget ? col::accent : col::gr;
+    g.setColour(colour.withAlpha(0.22f));
+    g.fillEllipse(lamp.expanded(3));
+    g.setColour(colour);
+    g.fillEllipse(lamp);
     g.setFont(ui::sans(13));
     g.setColour(col::text);
     g.drawText(guide, line.withTrimmedRight(240), juce::Justification::centredLeft);
@@ -399,6 +420,7 @@ void ParticleBusEditor::updateAmountAndReduction() {
         meter.setTarget(value((prefix + "from").toRawUTF8()), value((prefix + "to").toRawUTF8()));
         meter.setSignal(on && input_.peak > kQuietDb);
         meter.set(motion.shown, motion.peak);
+        body_.reductionTraces[i]->push(on ? reductionDb : 0);
         body_.reductionPeakDb[i] = motion.peak;
         bands[i] = {levelShare(band, levelDb), motion.shown};
     }
@@ -426,6 +448,7 @@ void ParticleBusEditor::updateLimiterAndOutput() {
     body_.shortTermLufs = meters.shortTermLufs;
     body_.integratedLufs = meters.integratedLufs;
     body_.truePeakMaxDb = output_.highest;
+    body_.loudnessDifferenceDb = meters.loudnessDifferenceDb;
 }
 
 // The next useful step, in one sentence.

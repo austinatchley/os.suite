@@ -23,9 +23,13 @@ juce_add_binary_data(OslFonts SOURCES
   ${OSL_PLUGIN}/Resources/fonts/Inter-Regular.ttf ${OSL_PLUGIN}/Resources/fonts/Inter-SemiBold.ttf
   ${OSL_PLUGIN}/Resources/fonts/JetBrainsMono-Regular.ttf ${OSL_PLUGIN}/Resources/fonts/JetBrainsMono-Bold.ttf)
 set_target_properties(OslFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# Knobs, keys and surfaces, rendered by art/
+file(GLOB PANEL_ART CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Resources/*.png ${CMAKE_CURRENT_SOURCE_DIR}/Resources/*.jpg)
+juce_add_binary_data(PanelArt HEADER_NAME PanelArt.h NAMESPACE PanelArt SOURCES ${PANEL_ART})
+set_target_properties(PanelArt PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_library(os_limiter_look INTERFACE)
 target_include_directories(os_limiter_look SYSTEM INTERFACE ${OSL_PLUGIN}/Source ${OSL_PLUGIN}/Source/ui)
-target_link_libraries(os_limiter_look INTERFACE OslFonts)
+target_link_libraries(os_limiter_look INTERFACE OslFonts PanelArt)
 
 set(PLUGIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginProcessor.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginEditor.cpp)
 set(PLUGIN_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/Source ${CMAKE_CURRENT_SOURCE_DIR}/../engine/include)

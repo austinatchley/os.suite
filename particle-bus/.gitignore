@@ -6,3 +6,5 @@ __pycache__/
 *.wav
 /panel-*.png
 /tuning-*.png
+art/node_modules
+art/out/

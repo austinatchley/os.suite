@@ -153,8 +153,8 @@ void testLatencyAndBypass() {
     }
 }
 
-void savePicture(ParticleBusEditor& editor, const juce::File& file) {
-    const auto image = editor.createComponentSnapshot(editor.getLocalBounds(), true, 2.0f);
+void savePicture(ParticleBusEditor& editor, const juce::File& file, float pixelsPerPoint = 2) {
+    const auto image = editor.createComponentSnapshot(editor.getLocalBounds(), true, pixelsPerPoint);
     file.deleteFile();
     juce::FileOutputStream stream(file);
     check(juce::PNGImageFormat().writeImageToStream(image, stream), file.getFileName().toRawUTF8());
@@ -185,6 +185,7 @@ void drawEditor(const juce::File& folder, int preset, const char* musicPath) {
     }
     const juce::String name = processor.getProgramName(preset).replaceCharacter(' ', '-').toLowerCase();
     savePicture(panel, folder.getChildFile("panel-" + name + ".png"));
+    savePicture(panel, folder.getChildFile("panel-" + name + "-1x.png"), 1);
     panel.showTuning(true);
     savePicture(panel, folder.getChildFile("tuning-" + name + ".png"));
 

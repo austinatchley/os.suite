@@ -144,12 +144,13 @@ private:
     void render() {
         if (!canvas_.isValid())
             return;
-        Light glow;
-        for (int band = 0; band < pbus::kBands; ++band) {
-            const auto colour = lightOf(bandColour(band));
-            const float strength = 0.16f * shown_[static_cast<size_t>(band)].level * juce::jmin(1.0f, 0.3f + amount_);
-            glow = {glow.r + strength * colour.r, glow.g + strength * colour.g, glow.b + strength * colour.b};
-        }
+        // A lamp behind the knob, which breathes with the music
+        float energy = 0;
+        for (const auto& band : shown_)
+            energy += band.level / pbus::kBands;
+        const auto lamp = lightOf(juce::Colour(0xff2f8f86));
+        const float strength = 0.62f * energy * juce::jmin(1.0f, 0.3f + amount_);
+        const Light glow{strength * lamp.r, strength * lamp.g, strength * lamp.b};
         for (size_t i = 0; i < light_.size(); ++i)
             light_[i] = {haze_[i] * glow.r, haze_[i] * glow.g, haze_[i] * glow.b};
         for (const auto& p : particles_)

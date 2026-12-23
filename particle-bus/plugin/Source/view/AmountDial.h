@@ -2,8 +2,8 @@
 #pragma once
 #include <memory>
 
+#include "Hardware.h"
 #include "ParticleField.h"
-#include "Theme.h"
 
 namespace view {
 
@@ -32,25 +32,35 @@ public:
     ~AmountDial() override { slider.setLookAndFeel(nullptr); }
 
     void resized() override {
-        field.setBounds(getLocalBounds().reduced(1));
+        field.setBounds(getLocalBounds().reduced(3));
         slider.setBounds(getLocalBounds().withSizeKeepingCentre(kKnob, kKnob + 2 * kReadout));
     }
     void setActive(bool active) { slider.setAlpha(active ? 1.0f : 0.45f); }
 
-    void paint(juce::Graphics& g) override { ui::drawWell(g, getLocalBounds().toFloat().reduced(1), 7); }
+    void paint(juce::Graphics& g) override { drawDisplay(g, getLocalBounds().toFloat().reduced(3)); }
 
     void paintOverChildren(juce::Graphics& g) override {
         const auto area = getLocalBounds().toFloat();
         ui::legend(g, "Amount", area.withTrimmedTop(14).withHeight(16), ui::col::text, juce::Justification::centred,
                    13);
-        g.setColour(ui::col::wellEdge);
-        g.drawRoundedRectangle(area.reduced(1), 7, 1);
+        // The glass: a soft reflection from the top left, and the shadow of the frame
+        const auto glass = area.reduced(3);
+        juce::Path pane;
+        pane.addRoundedRectangle(glass, 5);
+        g.setGradientFill({juce::Colours::white.withAlpha(0.055f), glass.getTopLeft(), juce::Colours::transparentWhite,
+                           glass.getTopLeft().translated(0.34f * glass.getWidth(), 0.42f * glass.getHeight()), false});
+        g.fillPath(pane);
+        g.setGradientFill({juce::Colours::black.withAlpha(0.6f), 0, glass.getY(), juce::Colours::transparentBlack, 0,
+                           glass.getY() + 9, false});
+        g.fillPath(pane);
+        g.setColour(juce::Colours::black.withAlpha(0.8f));
+        g.strokePath(pane, juce::PathStrokeType(1));
     }
 
 private:
-    static constexpr int kKnob = 178, kReadout = 48;
+    static constexpr int kKnob = 196, kReadout = 46;
 
-    struct Look : ui::LookAndFeel {
+    struct Look : HardwareLook {
         juce::Slider::SliderLayout getSliderLayout(juce::Slider& s) override {
             auto area = s.getLocalBounds();
             juce::Slider::SliderLayout layout;
@@ -59,7 +69,7 @@ private:
             return layout;
         }
         juce::Label* createSliderTextBox(juce::Slider& s) override {
-            auto* label = ui::LookAndFeel::createSliderTextBox(s);
+            auto* label = HardwareLook::createSliderTextBox(s);
             label->setFont(ui::mono(30, true));
             return label;
         }

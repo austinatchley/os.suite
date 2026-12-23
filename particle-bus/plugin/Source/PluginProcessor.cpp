@@ -30,7 +30,7 @@ juce::String unitOf(const std::string& id) {
         return "Hz";
     if (id == "amount" || id == "limiter_character")
         return "%";
-    if (endsWith(id, "ratio") || endsWith(id, "_mix") || endsWith(id, "_saturation"))
+    if (endsWith(id, "ratio") || endsWith(id, "_mix") || endsWith(id, "_saturation") || endsWith(id, "_link"))
         return {};
     return "dB";
 }

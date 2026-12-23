@@ -53,7 +53,8 @@ To listen:
 5. **TUNING** opens a table with every value the preset sets.
 6. Switch the matching **off** and export as **32-bit float**. Peaks above 0 dBFS then survive.
 
-The look comes from os.limiter: its theme, fonts and widgets are used from the pinned commit, not copied.
+The colours, fonts and output meters come from os.limiter, at the pinned commit. The knobs, keys and metal are our own 3D
+renders. To change them, edit `art/parts.html` or `art/finish.py`, then run `npm install && npm run render` in `art`.
 
 ## The command-line renderer
 
@@ -87,6 +88,7 @@ python -m pytest tests
 | Folder | What it holds |
 |---|---|
 | `engine/include/pbus` | The DSP. Start with `ParticleBus.h` (the chain) and `Settings.h` (every value) |
+| `art` | The 3D models of the knobs and keys, and the script that turns them into `plugin/Resources` |
 | `plugin` | The JUCE plugin around the engine, and its tests |
 | `engine/tools`, `engine/tests` | The command-line renderer and the C++ tests |
 | `kit` | Measures any mix-bus plugin from the outside: a test file and its analysis |
