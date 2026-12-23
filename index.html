@@ -70,7 +70,7 @@
       <div><dt>stay on target</dt><dd>Boxes on the meters show where the level and each band should land. They light up when you're inside, and a line of text names the next step.</dd></div>
       <div><dt>see what it does</dt><dd>Amber particles are lows, mint are mids, white are highs. Level throws them outward, and compression pulls them back in.</dd></div>
       <div><dt>judge it fairly</dt><dd>Match Loudness turns the output down to the level of the input. Switch Amount on and off, and louder no longer wins by itself.</dd></div>
-      <div><dt>open the hood</dt><dd>Tuning shows every value behind the preset, from thresholds to crossovers. All of them can be changed.</dd></div>
+      <div><dt>drums keep their punch</dt><dd>The three bands stay lined up in time, so a kick's click and body land together. Our drum loop comes out with the punch it went in with.</dd></div>
     </dl>
   </div>
 </section>
@@ -138,10 +138,11 @@
       <tbody>
         <tr><td>True-peak ceiling</td><td>16x reference meter, on music, tones and noise, 44.1 to 192 kHz</td><td>os.limiter</td></tr>
         <tr><td>Loudness meters</td><td>libebur128 and the EBU Tech 3341 test cases</td><td>os.limiter</td></tr>
+        <tr><td>Drum punch</td><td>Peak above average level of a drum loop: 16.9 dB in, 16.7 to 16.9 dB out</td><td>os.particle-bus</td></tr>
         <tr><td>The plugin sounds like its engine</td><td>Renders through the plugin and the engine, compared</td><td>both</td></tr>
         <tr><td>Host behaviour</td><td>pluginval at its strictest level, 10</td><td>both</td></tr>
         <tr><td>Real-time safety</td><td>No memory allocation on the audio thread</td><td>both</td></tr>
-        <tr><td>Reported latency</td><td>Constant with the limiter on or off</td><td>os.particle-bus</td></tr>
+        <tr><td>Reported latency</td><td>Constant with the limiter and Amount on or off</td><td>os.particle-bus</td></tr>
       </tbody>
     </table>
     <div class="honest">
@@ -150,6 +151,7 @@
         <li>These are early versions: os.limiter 0.2 and os.particle-bus 0.1.</li>
         <li>os.limiter's default sound rests on one listener and two songs, in a blind test at equal loudness.</li>
         <li>os.particle-bus hasn't been tuned by ear yet, and the values in its Drum Bus preset are first guesses.</li>
+        <li>os.particle-bus rings faintly just before a hit, as filters that keep the bands in time do. On a kick it stays 33 dB below the hit.</li>
         <li>A clipper can go louder. os.limiter leaves that out by default because clipping is a sound of its own.</li>
       </ul>
       <p><a class="text" href="https://github.com/austinatchley/os.limiter/blob/main/docs/PHILOSOPHY.md">how the limiter was designed</a> <a class="text" href="https://github.com/austinatchley/os.limiter/blob/main/docs/EXPERIMENTS.md">what we tried and rejected</a></p>
@@ -164,7 +166,7 @@
     <div class="cards">
       <article>
         <h3><b>os.</b>particle-bus <small>0.1</small></h3>
-        <dl class="spec"><div><dt>Use it on</dt><dd>mix bus, drum bus</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Presets</dt><dd>Master, Drum Bus</dd></div><div><dt>Latency</dt><dd data-latency="bus">0.73 ms at 48 kHz</dd></div></dl>
+        <dl class="spec"><div><dt>Use it on</dt><dd>mix bus, drum bus</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Presets</dt><dd>Master, Drum Bus, every value editable</dd></div><div><dt>Latency</dt><dd>3.9 ms at 48 kHz</dd></div></dl>
         <p class="row"><a class="button" href="https://github.com/austinatchley/os.particle-bus/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.particle-bus#the-plugin-vst3-au-standalone">build it on a Mac</a></p>
       </article>
       <article>
