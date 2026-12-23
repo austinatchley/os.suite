@@ -40,9 +40,10 @@ struct Settings {
     double sideLiftAt200Db = 3.8;
     double midSideLiftAt200Db = 1.2;  // mid-band side level: none up to Amount 100, this much at 200
     double detectCentre = 1;          // 1: the compressor listens to the centre only
+    double bandLink = 0;  // 0: each band is turned down on its own. 1: all by as much as the one turned down most
     std::array<BandSettings, kBands> bands{{
         {-21.3, 1.09, 3, 550, 10, 4.1, 24, 1.8, 0.63, 0.4, 1.4},
-        {-30.2, 1.43, 90, 180, 10, 6.1, 24, 1.68, 0.50, 3.4, 4.5},
+        {-30.2, 1.43, 90, 180, 10, 6.1, 24, 1.68, 0.50, 2.0, 4.5},
         {-14.6, 20, 1, 90, 3, 3.0, 24, 1.9, 0.296, 0, 1},
     }};
     double amountOn = 1;   // 0: the character stage is out, as at Amount 0
@@ -87,6 +88,7 @@ void visitSettings(SettingsType& s, Visitor&& visit) {
     visit("side_lift_200", s.sideLiftAt200Db, -6.0, 6.0);
     visit("mid_side_lift_200", s.midSideLiftAt200Db, -6.0, 6.0);
     visit("detect_centre", s.detectCentre, 0.0, 1.0);
+    visit("band_link", s.bandLink, 0.0, 1.0);
     visit("peak_ratio", s.peakRatio, 1.0, 20.0);
     visit("peak_release", s.peakReleaseMs, 5.0, 1000.0);
     const auto visitBand = [&visit](auto& b, const BandNames& names) {
@@ -122,8 +124,9 @@ inline Settings masterPreset() {
     return {};
 }
 
-// GUESS, every value: slower attacks and no fast peak stage so that hits get through, quicker releases so
-// that the level is back before the next hit, more saturation, less width. To be tuned by ear.
+// Glue with medium punch. The bands move almost together, so a kick doesn't change the tone of the cymbals. The
+// compressor evens out the hits and lets go before the next one. The peak stage keeps them from jumping out.
+// Chosen by measuring a synthetic drum loop (docs/RESEARCH.md), not yet by ear.
 inline Settings drumBusPreset() {
     Settings s;
     s.lowCrossoverHz = 120;
@@ -132,10 +135,13 @@ inline Settings drumBusPreset() {
     s.sideLiftDb = 1;
     s.sideLiftAt200Db = 2;
     s.midSideLiftAt200Db = 0;
+    s.bandLink = 0.7;
+    s.peakRatio = 5;
+    s.peakReleaseMs = 60;
     s.bands = {{
-        {-16, 3.0, 40, 150, 20, 3.0, 24, 1.3, 0.5, 0, 0},
-        {-20, 2.5, 30, 120, 10, 4.0, 24, 0.8, 0.5, 0, 0},
-        {-22, 2.5, 20, 100, 5, 4.0, 24, 0.15, 0.5, 0, 0},
+        {-24, 4, 5, 80, 5, 7.0, -20, 1.6, 0.6, 0, 0},
+        {-24, 4, 5, 80, 5, 5.5, -20, 1.6, 0.6, 0, 0},
+        {-24, 4, 5, 80, 5, 6.0, -20, 1.0, 0.6, 0, 0},
     }};
     s.limiterOn = 1;
     s.limiterCharacter = 25;

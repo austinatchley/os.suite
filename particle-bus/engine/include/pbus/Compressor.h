@@ -45,7 +45,6 @@ public:
         compressor_.reset();
         peakStage_.reset();
         levelDb_ = -200;
-        reductionDb_ = 0;
     }
 
     // Returns the gain reduction in dB, 0 or more, for both channels.
@@ -59,12 +58,10 @@ public:
         const double compressionDb = compressor_.process(std::max(0.0, levelDb_ - thresholdDb_) * slope_);
         const double leftOverDb = 20 * std::log10(peak + 1e-10) - compressionDb;
         const double peakDb = peakStage_.process(std::max(0.0, leftOverDb - peakThresholdDb_) * peakSlope_);
-        reductionDb_ = compressionDb + peakDb;
-        return reductionDb_;
+        return compressionDb + peakDb;
     }
 
     double levelDb() const { return levelDb_; }  // RMS, of what the band is measured on
-    double reductionDb() const { return reductionDb_; }
 
 private:
     bool detectCentre_ = false;
@@ -76,7 +73,6 @@ private:
     double power_ = 0;
     Ballistics compressor_, peakStage_;
     double levelDb_ = -200;
-    double reductionDb_ = 0;
 };
 
 }  // namespace pbus

@@ -1,6 +1,7 @@
 """The whole chain on real material: the true-peak ceiling when pushed, and what drum hits keep."""
 import numpy as np
 import pytest
+from scipy import signal
 
 import engine
 from engine import FS
@@ -119,3 +120,29 @@ def test_export_then_master_with_os_limiter(name):
           "RMS difference", loudness_difference_db)
     assert crest_db(export_first) > crest_db(limited_twice) - 0.1
     assert abs(loudness_difference_db) < 0.5
+
+
+def played_drum_loop():
+    """The drum loop with hits of uneven strength, over 8 dB, as a drummer plays them."""
+    x = drum_loop()
+    beat = FS // 4
+    strength = 10 ** (np.random.default_rng(3).uniform(-7, 1, len(x) // beat + 1) / 20)
+    envelope = np.repeat(strength, beat)[:len(x)]
+    smooth = signal.butter(1, 30, fs=FS, output="sos")
+    return x * signal.sosfiltfilt(smooth, envelope)[:, None]
+
+
+def test_drum_bus_glues_with_medium_punch():
+    x = peaking_at(played_drum_loop(), -4.5)
+    y = engine.render(x, "limiter=0", preset="Drum Bus")
+
+    def unevenness_db(audio):
+        beat = FS // 4
+        beats = audio[beat:len(audio) // beat * beat].reshape(-1, beat, 2)
+        return engine.db(np.sqrt((beats ** 2).mean(axis=(1, 2)))).std()
+
+    hits = hit_positions(x)
+    punch_db = hit_over_body_db(y, hits) - hit_over_body_db(x, hits)
+    print("unevenness", unevenness_db(x), unevenness_db(y), "punch", punch_db)
+    assert unevenness_db(y) < 0.85 * unevenness_db(x)
+    assert 0.5 < punch_db < 2

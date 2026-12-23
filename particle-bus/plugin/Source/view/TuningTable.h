@@ -76,6 +76,8 @@ private:
         {"side_lift", "Side lift at 100 %", "Widens the highs: level of their sides at Amount 100."},
         {"side_lift_200", "Side lift at 200 %", "Level of the highs' sides at Amount 200."},
         {"mid_side_lift_200", "Mid side lift at 200 %", "Level of the mids' sides at Amount 200. None up to 100."},
+        {"band_link", "Band link",
+         "Glue. 0: each band is turned down on its own. 1: all move together, with the busiest one."},
         {"peak_ratio", "Peak stage ratio", "For the peak stage of all three bands."},
         {"peak_release", "Peak stage release", "For the peak stage of all three bands."},
         {"target_peak_low", "Input target from", "Lower edge of the box on the input meter."},

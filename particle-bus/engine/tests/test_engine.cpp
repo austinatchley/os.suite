@@ -114,6 +114,22 @@ TEST_CASE("the compressor follows its threshold, ratio and makeup in each band")
     }
 }
 
+TEST_CASE("band link turns every band down with the busiest one") {
+    pbus::Settings settings = withoutLimiter();
+    settings.bandLink = 1;
+    const Audio kick = sine(50, -3, 2, 48000);  // only the lows compress
+    pbus::ParticleBus linked, separate;
+    for (auto* bus : {&linked, &separate}) {
+        bus->prepare(48000, 512, settings);
+        Audio audio = kick;
+        bus->process(audio.left.data(), audio.right.data(), static_cast<int>(audio.left.size()));
+        settings.bandLink = 0;
+    }
+    CHECK(separate.bandReductionDb(2) < 0.01);
+    CHECK(linked.bandReductionDb(0) > 1);
+    CHECK(linked.bandReductionDb(2) == doctest::Approx(linked.bandReductionDb(0)));
+}
+
 TEST_CASE("the block size does not change the output") {
     const Audio input = noise(96000);
     pbus::Settings settings = withLimiter();

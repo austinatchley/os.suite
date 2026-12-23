@@ -153,14 +153,26 @@ high band doesn't need the long filters of the low crossover, so it has time to 
 | Limiter: ceiling −0.6 dBTP, Character 50 | | os.limiter's defaults |
 | Limiter | off | our workflow: export as 32-bit float, then os.limiter in the master project |
 | Limiter drive | 0 dB | our choice; the original uses 5 dB (measured) |
-| Reduction targets | mid 3.4 to 4.5 dB, high 0 to 1 dB | estimated from the screenshot |
+| Reduction targets | mid 2 to 4.5 dB, high 0 to 1 dB | the screenshot shows 3.4 to 4.5 in the mids; on four finished mixes ours reads 1.3 to 3.6 (median, loud parts, input at −4.5 dBFS) |
 | Reduction target, low | 0.4 to 1.4 dB | guess: our low band compresses less and saturates more, so the original's box can't apply |
 | Input target | −8 to −1 dBFS peak | estimated from the picture; −5 to −3 was reported |
 
 ## The Drum Bus preset
 
-**Every value is a guess.** The idea: slower attacks and no fast peak stage, so hits get through; quicker
-releases, so the level is back before the next hit; more saturation; less width. It needs listening.
+The goal: **glue with medium punch**. The values are ours, chosen by measuring a synthetic drum loop, not yet by ear. At
+Amount 100, with the input peaking at −4.5 dBFS:
+
+| | Before | Now |
+|---|---|---|
+| Unevenness between hits (an uneven loop, over 8 dB) | unchanged | 20 % less |
+| Punch: the first 15 ms of a hit over its body | +0.4 dB | +1.3 dB |
+| Level | +1.7 dB | +1.7 dB |
+
+- **The compressor** (−24 dB, 4:1, 5 ms, 80 ms) evens out the hits and lets go before the next one.
+- **The peak stage** (−20 dB, 5:1) keeps the hits from jumping out. Without it, punch rose by 2 to 4 dB.
+- **Band link** (0.7) turns all bands down almost together. Otherwise a kick pushes down only the lows, and the tone moves
+  with every hit: by 0.38 dB without the link, by 0.21 dB with it. Master doesn't use it, because the original has separate bands.
+- There is no target box for the reduction until we have measured real drum buses.
 
 ## What we don't do
 

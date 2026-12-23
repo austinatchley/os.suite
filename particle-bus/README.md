@@ -24,7 +24,7 @@ This is an independent project, not affiliated with Cradle or Jaycen Joshua. It 
 
 Every setting can be changed, and [docs/RESEARCH.md](docs/RESEARCH.md) says which values were read from a source,
 reported by someone, or guessed. In short: Master follows measurements of The God Particle (the demo, from the outside), from
-tone curves to attack and release times. **All the Drum Bus values are guesses.**
+tone curves to attack and release times. Drum Bus was set by measuring a synthetic drum loop, for glue with medium punch.
 
 ## Input level matters
 
