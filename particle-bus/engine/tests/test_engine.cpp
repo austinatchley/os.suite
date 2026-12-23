@@ -243,6 +243,26 @@ TEST_CASE("Amount 0 returns the input itself, only later: the band split adds no
     }
 }
 
+TEST_CASE("a second prepare gives the same as a new engine, at the same and at another sample rate") {
+    // Hosts prepare a plugin again whenever audio stops or its settings change
+    const Audio input = noise(48000);
+    for (double sampleRateBefore : kSampleRates)
+        for (double sampleRate : kSampleRates) {
+            pbus::ParticleBus engine;
+            engine.prepare(sampleRateBefore, 512, {});
+            Audio earlier = noise(4800);
+            engine.process(earlier.left.data(), earlier.right.data(), earlier.frames());
+            engine.prepare(sampleRate, 512, {});
+            Audio output = input;
+            engine.process(output.left.data(), output.right.data(), output.frames());
+            const Audio expected = processed(input, {}, sampleRate);
+            CAPTURE(sampleRateBefore);
+            CAPTURE(sampleRate);
+            CHECK(largestDifference(expected.left, output.left) == 0);
+            CHECK(largestDifference(expected.right, output.right) == 0);
+        }
+}
+
 TEST_CASE("oversampled saturation keeps the curve, and only delays what it doesn't change") {
     for (double sampleRate : kSampleRates)
         for (double drive : {0.0, 2.0}) {
