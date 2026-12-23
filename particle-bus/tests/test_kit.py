@@ -9,8 +9,11 @@ import engine
 sys.path.insert(0, os.path.join(engine.ROOT, "kit"))
 import kit  # noqa: E402
 
-CLEAN = ["low_saturation=0", "mid_saturation=0", "high_saturation=0",
+CLEAN = ["low_mix=1", "mid_mix=1", "high_mix=1",
+         "low_saturation=0", "mid_saturation=0", "high_saturation=0",
          "low_peak_threshold=24", "mid_peak_threshold=24", "high_peak_threshold=24"]
+
+STRONG = ["low_threshold=-25", "low_ratio=4", "high_threshold=-25", "high_ratio=4"]   # so the kit sees the band edges
 
 
 @pytest.fixture(scope="module")
@@ -36,13 +39,13 @@ def test_amount_zero_reads_as_no_change(measure):
 
 @pytest.mark.parametrize("low, high", [(161, 2520), (300, 4000)])
 def test_recovers_the_crossovers(measure, low, high):
-    readings = measure(f"low_crossover={low}", f"high_crossover={high}")
+    readings = measure(*STRONG, f"low_crossover={low}", f"high_crossover={high}")
     assert readings["crossover low/mid (Hz)"] == pytest.approx(low, rel=0.1)
     assert readings["crossover mid/high (Hz)"] == pytest.approx(high, rel=0.1)
 
 
 def test_recovers_makeup_ratio_and_width(measure):
-    readings = measure("compressed_mix=1", *CLEAN)
+    readings = measure(*CLEAN, "mid_threshold=-25", "mid_ratio=2", "mid_makeup=8.5", "high_threshold=-18", "high_ratio=3.2")
     slope = {band: (readings[f"{band}: gain at 0 dB"] - readings[f"{band}: gain at -10 dB"]) / 10 for band in kit.BAND_TONES}
     assert readings["mid: gain at -40 dB"] == pytest.approx(8.5, abs=0.1)
     assert slope["mid"] == pytest.approx(1 / 2.0 - 1, abs=0.04)   # the other bands leak a little
@@ -52,13 +55,13 @@ def test_recovers_makeup_ratio_and_width(measure):
 
 
 def test_tells_time_constants_apart(measure):
-    slow, fast = measure(), measure("mid_release=200", "mid_attack=80")
+    slow, fast = measure(), measure("mid_release=40", "mid_attack=200")
     assert fast["mid: release 63 % (ms)"] < 0.5 * slow["mid: release 63 % (ms)"]
     assert fast["mid: attack 63 % (ms)"] > 1.5 * slow["mid: attack 63 % (ms)"]
 
 
 def test_tells_stereo_from_centre_detection(measure):
     side, centre = "1 kHz at -8 dB, side only: gain", "1 kHz at -8 dB, centre only: gain"
-    linked, centre_only = measure(), measure("detect_centre=1")
+    linked, centre_only = measure("detect_centre=0"), measure()
     assert linked[side] == pytest.approx(linked[centre], abs=0.3)
     assert centre_only[side] > centre_only[centre] + 3

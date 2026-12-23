@@ -1,0 +1,227 @@
+#include "PluginProcessor.h"
+
+#include <set>
+
+#include "PluginEditor.h"
+
+namespace {
+
+const std::set<std::string> kSwitches{"amount_on", "limiter", "match_loudness", "detect_centre"};
+const std::set<std::string> kKeptWhenLoadingPresets{"input", "output", "match_loudness"};
+
+// "low_peak_threshold" -> "Low peak threshold"
+juce::String displayName(const std::string& id) {
+    const juce::String words = juce::String(id).replaceCharacter('_', ' ').replace("eq", "EQ").replace("rms", "RMS");
+    return words.substring(0, 1).toUpperCase() + words.substring(1);
+}
+
+bool endsWith(const std::string& id, const char* ending) {
+    return juce::String(id).endsWith(ending);
+}
+
+bool isTime(const std::string& id) {
+    return endsWith(id, "_attack") || endsWith(id, "_release") || endsWith(id, "_rms");
+}
+
+juce::String unitOf(const std::string& id) {
+    if (isTime(id))
+        return "ms";
+    if (endsWith(id, "_crossover"))
+        return "Hz";
+    if (id == "amount" || id == "limiter_character")
+        return "%";
+    if (endsWith(id, "ratio") || endsWith(id, "_mix") || endsWith(id, "_saturation"))
+        return {};
+    return "dB";
+}
+
+// As few decimals as the value needs, signed where it is a gain
+juce::String valueText(float x, const juce::String& unit) {
+    const float size = std::abs(x);
+    if (unit == "%" || unit == "Hz" || (unit == "ms" && size >= 10))
+        return juce::String(juce::roundToInt(x));
+    return juce::String(x, unit.isEmpty() ? 2 : 1);
+}
+
+juce::NormalisableRange<float> rangeOf(const std::string& id, double lowest, double highest) {
+    juce::NormalisableRange<float> range(static_cast<float>(lowest), static_cast<float>(highest));
+    if (isTime(id) || unitOf(id) == "Hz")
+        range.setSkewForCentre(static_cast<float>(std::sqrt(std::max(lowest, 1.0) * highest)));
+    return range;
+}
+
+}  // namespace
+
+juce::AudioProcessorValueTreeState::ParameterLayout ParticleBusProcessor::createLayout() {
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    pbus::Settings defaults = pbus::masterPreset();
+    pbus::visitSettings(defaults, [&](const std::string& id, double value, double lowest, double highest) {
+        const juce::ParameterID parameterId{id, 1};
+        if (kSwitches.count(id) > 0) {
+            layout.add(std::make_unique<juce::AudioParameterBool>(parameterId, displayName(id), value > 0.5));
+            return;
+        }
+        const juce::String unit = unitOf(id);
+        const auto attributes = juce::AudioParameterFloatAttributes().withLabel(unit).withStringFromValueFunction(
+            [unit](float x, int) { return valueText(x, unit); });
+        layout.add(std::make_unique<juce::AudioParameterFloat>(
+            parameterId, displayName(id), rangeOf(id, lowest, highest), static_cast<float>(value), attributes));
+    });
+    return layout;
+}
+
+ParticleBusProcessor::ParticleBusProcessor()
+    : AudioProcessor(BusesProperties()
+                         .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      parameters(*this, nullptr, "ParticleBus", createLayout()) {
+    pbus::visitSettings(liveSettings_, [this](const std::string& id, double&, double, double) {
+        parameterValues_.push_back(parameters.getRawParameterValue(id));
+    });
+    appliedValues_.resize(parameterValues_.size());
+}
+
+bool ParticleBusProcessor::isBusesLayoutSupported(const BusesLayout& layout) const {
+    const auto out = layout.getMainOutputChannelSet();
+    const bool supported = out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+    return supported && out == layout.getMainInputChannelSet();
+}
+
+pbus::Settings ParticleBusProcessor::settings() const {
+    pbus::Settings result;
+    pbus::visitSettings(result, [this](const std::string& id, double& value, double, double) {
+        value = static_cast<double>(parameters.getRawParameterValue(id)->load());
+    });
+    return result;
+}
+
+void ParticleBusProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+    for (size_t i = 0; i < parameterValues_.size(); ++i)
+        appliedValues_[i] = parameterValues_[i]->load();
+    engine_.prepare(sampleRate, samplesPerBlock, settings());
+    bypassDelay_.prepare(engine_.latency());
+    setLatencySamples(engine_.latency());
+    loudness_.prepare(sampleRate);
+    truePeak_.prepare(sampleRate);
+}
+
+// ---- audio thread ----
+
+void ParticleBusProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
+    juce::ScopedNoDenormals noDenormals;
+    if (buffer.getNumChannels() == 0)
+        return;
+    applyChangedSettings();
+    const int frames = buffer.getNumSamples();
+    float* left = buffer.getWritePointer(0);
+    float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : left;
+    engine_.process(left, right, frames);
+
+    meters.inputDb.raise(engine_.inputPeakDb());
+    for (int band = 0; band < pbus::kBands; ++band)
+        meters.bandReductionDb[band].raise(engine_.bandReductionDb(band));
+    for (int band = 0; band < pbus::kBands; ++band)
+        meters.bandLevelDb[band].raise(engine_.bandLevelDb(band));
+    meters.limiterDb.raise(engine_.limiterReductionDb());
+    meters.truePeakStageDb.raise(engine_.truePeakReductionDb());
+    meters.loudnessDifferenceDb.store(static_cast<float>(engine_.loudnessDifferenceDb()));
+    engine_.resetMeters();
+    meterOutput(left, right, frames);
+}
+
+void ParticleBusProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
+    const bool stereo = buffer.getNumChannels() > 1;
+    for (int i = 0; i < buffer.getNumSamples(); ++i) {
+        double left = static_cast<double>(buffer.getSample(0, i));
+        double right = stereo ? static_cast<double>(buffer.getSample(1, i)) : left;
+        bypassDelay_.process(left, right);
+        buffer.setSample(0, i, static_cast<float>(left));
+        if (stereo)
+            buffer.setSample(1, i, static_cast<float>(right));
+    }
+}
+
+void ParticleBusProcessor::applyChangedSettings() {
+    bool changed = false;
+    for (size_t i = 0; i < parameterValues_.size(); ++i) {
+        const float value = parameterValues_[i]->load(std::memory_order_relaxed);
+        changed = changed || !juce::exactlyEqual(value, appliedValues_[i]);
+        appliedValues_[i] = value;
+    }
+    if (!changed)
+        return;
+    pbus::assignSettings(liveSettings_, appliedValues_.data());
+    engine_.configure(liveSettings_);
+}
+
+void ParticleBusProcessor::meterOutput(const float* left, const float* right, int frames) {
+    if (meters.restartIntegrated.exchange(false))
+        loudness_.resetIntegrated();
+    truePeak_.resetHold();
+    for (int i = 0; i < frames; ++i) {
+        loudness_.push(static_cast<double>(left[i]), static_cast<double>(right[i]));
+        truePeak_.push(static_cast<double>(left[i]), static_cast<double>(right[i]));
+    }
+    meters.outputTruePeakDb.raise(truePeak_.heldDb());
+    meters.shortTermLufs.store(static_cast<float>(loudness_.shortTerm()));
+    meters.integratedLufs.store(static_cast<float>(loudness_.integrated()));
+}
+
+// ---- presets and state ----
+
+const juce::String ParticleBusProcessor::getProgramName(int index) {
+    return juce::isPositiveAndBelow(index, getNumPrograms()) ? presets_[static_cast<size_t>(index)].name : "";
+}
+
+void ParticleBusProcessor::setCurrentProgram(int index) {
+    if (!juce::isPositiveAndBelow(index, getNumPrograms()))
+        return;
+    currentPreset_ = index;
+    pbus::Settings wanted = presets_[static_cast<size_t>(index)].settings;
+    pbus::visitSettings(wanted, [this](const std::string& id, double value, double, double) {
+        if (kKeptWhenLoadingPresets.count(id) > 0)
+            return;
+        auto* parameter = parameters.getParameter(id);
+        parameter->setValueNotifyingHost(parameter->convertTo0to1(static_cast<float>(value)));
+    });
+}
+
+bool ParticleBusProcessor::isPresetModified() const {
+    bool modified = false;
+    pbus::Settings wanted = presets_[static_cast<size_t>(currentPreset_)].settings;
+    pbus::visitSettings(wanted, [&](const std::string& id, double value, double lowest, double highest) {
+        const double current = static_cast<double>(parameters.getRawParameterValue(id)->load());
+        if (kKeptWhenLoadingPresets.count(id) == 0 && std::abs(current - value) > 1e-4 * (highest - lowest))
+            modified = true;
+    });
+    return modified;
+}
+
+void ParticleBusProcessor::getStateInformation(juce::MemoryBlock& destination) {
+    auto state = parameters.copyState();
+    state.setProperty("preset", currentPreset_, nullptr);
+    if (const auto xml = state.createXml())
+        copyXmlToBinary(*xml, destination);
+}
+
+void ParticleBusProcessor::setStateInformation(const void* data, int size) {
+    const auto xml = getXmlFromBinary(data, size);
+    if (xml == nullptr || !xml->hasTagName(parameters.state.getType()))
+        return;
+    const auto state = juce::ValueTree::fromXml(*xml);
+    currentPreset_ = juce::jlimit(0, getNumPrograms() - 1, static_cast<int>(state.getProperty("preset", 0)));
+    parameters.replaceState(state);
+    // JUCE keeps whatever a host sent for a switch (0.8 is "on") and sees no change when "on" is loaded over it
+    for (const auto& id : kSwitches) {
+        const bool on = parameters.getRawParameterValue(id)->load() > 0.5f;
+        parameters.getParameter(id)->setValueNotifyingHost(on ? 1.0f : 0.0f);
+    }
+}
+
+juce::AudioProcessorEditor* ParticleBusProcessor::createEditor() {
+    return new ParticleBusEditor(*this);
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
+    return new ParticleBusProcessor();
+}

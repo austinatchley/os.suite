@@ -62,6 +62,12 @@ double toneGainDb(double hz, double level, const pbus::Settings& settings, doubl
     return levelDb(out.left, sampleRate) - level;
 }
 
+pbus::Settings withLimiter() {
+    pbus::Settings settings;
+    settings.limiterOn = 1;
+    return settings;
+}
+
 pbus::Settings withoutLimiter() {
     pbus::Settings settings;
     settings.limiterOn = 0;
@@ -95,11 +101,11 @@ TEST_CASE("the compressor follows its threshold, ratio and makeup in each band")
     };
     for (const Case& c : {Case{0, 60, 800, 2520}, Case{1, 700, 60, 9000}, Case{2, 9000, 161, 1000}}) {
         pbus::Settings settings = withoutLimiter();
-        settings.compressedMix = 1;
         settings.lowCrossoverHz = c.lowCrossover;
         settings.highCrossoverHz = c.highCrossover;
         auto& band = settings.bands[c.band];
         band.saturation = 0;
+        band.mix = 1;
         band.peakThresholdDb = 24;
         const double expected = band.makeupDb - 10 * (1 - 1 / band.ratio);
         CAPTURE(c.band);
@@ -109,7 +115,7 @@ TEST_CASE("the compressor follows its threshold, ratio and makeup in each band")
 
 TEST_CASE("the block size does not change the output") {
     const Audio input = noise(96000);
-    pbus::Settings settings;
+    pbus::Settings settings = withLimiter();
     settings.amount = 140;
     settings.matchLoudness = 1;
     const Audio large = processed(input, settings, 48000, 4096);
@@ -134,7 +140,7 @@ TEST_CASE("neither process nor configure allocates") {
 
 TEST_CASE("switching the limiter off leaves the chain before it, with the same delay") {
     const Audio input = noise(96000, 0.02f);  // quiet: the limiter has nothing to do
-    pbus::Settings on;
+    pbus::Settings on = withLimiter();
     pbus::Settings off = withoutLimiter();
     pbus::ParticleBus a, b;
     a.prepare(48000, 512, on);
@@ -164,7 +170,7 @@ TEST_CASE("NaN and infinity count as silence") {
     Audio audio = noise(48000);
     audio.left[5] = std::numeric_limits<float>::quiet_NaN();
     audio.right[9] = std::numeric_limits<float>::infinity();
-    const Audio out = processed(audio, {});
+    const Audio out = processed(audio, withLimiter());
     bool finite = true;
     double sum = 0;
     for (float x : out.left) {
@@ -201,7 +207,7 @@ TEST_CASE("Output and loudness matching never raise the level") {
 
 TEST_CASE("loudness matching holds the output at the input's loudness") {
     for (double drive : {0.0, 8.0}) {
-        pbus::Settings settings;
+        pbus::Settings settings = withLimiter();
         settings.limiterDriveDb = drive;
         settings.matchLoudness = 1;
         const Audio input = noise(48000 * 8, 0.1f);
@@ -210,6 +216,33 @@ TEST_CASE("loudness matching holds the output at the input's loudness") {
         // Flat noise and its processed version weigh nearly the same: 1 dB is enough to catch a wrong gain
         CHECK(std::abs(levelDb(out.left, 48000) - levelDb(input.left, 48000)) < 1.0);
     }
+}
+
+TEST_CASE("Amount off sounds like Amount 0, and each state remembers its matched loudness") {
+    pbus::Settings on;
+    pbus::Settings off = on;
+    off.amountOn = 0;
+    pbus::Settings zero = on;
+    zero.amount = 0;
+    const Audio input = sine(700, -30, 6, 48000);
+    CHECK(largestDifference(processed(input, off).left, processed(input, zero).left) == 0);
+
+    on.matchLoudness = 1;
+    off.matchLoudness = 1;
+    pbus::ParticleBus engine;
+    engine.prepare(48000, 512, on);
+    const auto lastTenthDb = [&](const pbus::Settings& settings, double seconds) {
+        engine.configure(settings);
+        Audio audio = sine(700, -30, seconds, 48000);
+        engine.process(audio.left.data(), audio.right.data(), audio.frames());
+        double power = 0;
+        for (size_t i = audio.left.size() - 4800; i < audio.left.size(); ++i)
+            power += static_cast<double>(audio.left[i]) * static_cast<double>(audio.left[i]);
+        return 10 * std::log10(2 * power / 4800);
+    };
+    CHECK(std::abs(lastTenthDb(on, 30) + 30) < 0.2);
+    CHECK(std::abs(lastTenthDb(off, 0.5) + 30) < 0.2);
+    CHECK(std::abs(lastTenthDb(on, 0.5) + 30) < 0.2);  // half a second after switching back
 }
 
 TEST_CASE("the presets stay inside the ranges of the settings") {
