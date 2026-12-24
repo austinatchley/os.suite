@@ -55,7 +55,6 @@ private:
     float parameter(const char* id) const { return proc.apvts.getRawParameterValue(id)->load(); }
     juce::String responseKey;
     int shownLatency = -1;
-    int savedWidth = 0;  // 0 until the window has its first size
 
     OsLimiterProcessor& proc;
     ui::LookAndFeel lnf;

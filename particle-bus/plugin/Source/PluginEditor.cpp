@@ -305,10 +305,7 @@ ParticleBusEditor::ParticleBusEditor(ParticleBusProcessor& owner)
         output_.highest = -100;
     };
     setResizable(true, true);
-    const float scale = processor_.windowScale.forNewWindow(kWidth, kPanelHeight);
-    setSize(juce::roundToInt(scale * kWidth), juce::roundToInt(scale * kPanelHeight));
     showTuning(false);
-    savedWidth_ = getWidth();
     refresh();
     startTimerHz(view::kFramesPerSecond);
 }
@@ -319,27 +316,25 @@ ParticleBusEditor::~ParticleBusEditor() {
 }
 
 void ParticleBusEditor::showTuning(bool shown) {
-    const float scale = static_cast<float>(getWidth()) / kWidth;
     tuningShown_ = shown;
     body_.tuning.setVisible(shown);
     body_.tuningKey.setToggleState(shown, juce::dontSendNotification);
     const int height = kPanelHeight + (shown ? view::TuningTable::kHeight : 0);
     body_.setBounds(0, 0, kWidth, height);
+    const float scale = processor_.windowScale.fitToScreen(kWidth, height);
     // Free the old limits first: they would bend the new size
     getConstrainer()->setFixedAspectRatio(0);
     setResizeLimits(100, 100, 10000, 10000);
-    setSize(getWidth(), juce::roundToInt(scale * static_cast<float>(height)));
+    setSize(juce::roundToInt(scale * kWidth), juce::roundToInt(scale * static_cast<float>(height)));
     setResizeLimits(kWidth * 3 / 4, height * 3 / 4, kWidth * 2, height * 2);
     getConstrainer()->setFixedAspectRatio(static_cast<double>(kWidth) / height);
+    processor_.windowScale.shown(getWidth());
     resized();
 }
 
 void ParticleBusEditor::resized() {
     body_.setTransform(juce::AffineTransform::scale(static_cast<float>(getWidth()) / kWidth));
-    if (savedWidth_ > 0 && getWidth() != savedWidth_) {  // not while opening: that size may be reduced to fit
-        savedWidth_ = getWidth();
-        processor_.windowScale.set(static_cast<float>(getWidth()) / kWidth);
-    }
+    processor_.windowScale.resized(getWidth(), kWidth);
 }
 
 void ParticleBusEditor::refresh() {

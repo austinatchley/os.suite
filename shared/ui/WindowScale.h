@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cmath>
+#include <cstdlib>
 
 namespace ui {
 
@@ -32,17 +33,31 @@ public:
         return juce::jmax(kSmallest, juce::jmin(wanted, widest, highest));
     }
 
-    // For a new window, which opens on the screen the pointer is on. A size reduced here isn't remembered, so the
-    // project opens at its own size again on a larger screen.
-    float forNewWindow(int width, int height) const {
+    // For a window that opens or changes its content: the project's scale, or less where that doesn't fit the screen the
+    // pointer is on. The project keeps its own, so that it is that large again on a larger screen. Message thread.
+    float fitToScreen(int width, int height) {
+        shownWidth_ = 0;
         const auto& desktop = juce::Desktop::getInstance();
         const auto* display = desktop.getDisplays().getDisplayForPoint(juce::Desktop::getMousePosition());
         return display == nullptr ? get() : fitted(get(), width, height, display->userArea);
     }
 
+    // The window has the size from fitToScreen(): from now on, a new one is the user's.
+    void shown(int width) { shownWidth_ = width; }
+
+    // Call it whenever the size changes. `normalWidth` is the width at scale 1.
+    void resized(int width, int normalWidth) {
+        constexpr int kRounding = 2;  // hosts move a size by a pixel to keep its shape: nobody asked for that
+        if (shownWidth_ == 0 || std::abs(width - shownWidth_) <= kRounding)
+            return;
+        shownWidth_ = width;
+        set(static_cast<float>(width) / static_cast<float>(normalWidth));
+    }
+
 private:
     static constexpr const char* kProperty = "window_scale";
     std::atomic<float> scale_{1.0f};
+    int shownWidth_ = 0;  // 0 while the window gets its size
 };
 
 }  // namespace ui

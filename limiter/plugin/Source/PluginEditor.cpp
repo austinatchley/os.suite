@@ -218,9 +218,9 @@ OsLimiterEditor::OsLimiterEditor(OsLimiterProcessor& p) : AudioProcessorEditor(&
     setResizable(true, true);
     setResizeLimits(kW * 3 / 4, kH * 3 / 4, kW * 2, kH * 2);
     getConstrainer()->setFixedAspectRatio((double)kW / kH);
-    const float scale = proc.windowScale.forNewWindow(kW, kH);
+    const float scale = proc.windowScale.fitToScreen(kW, kH);
     setSize(juce::roundToInt(scale * kW), juce::roundToInt(scale * kH));
-    savedWidth = getWidth();
+    proc.windowScale.shown(getWidth());
     startTimerHz(kFramesPerSecond);
 }
 
@@ -231,10 +231,7 @@ OsLimiterEditor::~OsLimiterEditor() {
 
 void OsLimiterEditor::resized() {
     body.setTransform(juce::AffineTransform::scale((float)getWidth() / kW, (float)getHeight() / kH));
-    if (savedWidth > 0 && getWidth() != savedWidth) {  // not while opening: that size may be reduced to fit
-        savedWidth = getWidth();
-        proc.windowScale.set((float)getWidth() / kW);
-    }
+    proc.windowScale.resized(getWidth(), kW);
 }
 
 // Runs a private copy of the engine on a 55 Hz burst whenever a setting that shapes the gain changes.

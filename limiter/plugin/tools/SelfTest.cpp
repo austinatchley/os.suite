@@ -456,8 +456,12 @@ TEST_CASE("a window that doesn't fit the screen is reduced, but the size it had 
 
     OsLimiterProcessor processor;
     processor.windowScale.set(2.f);
-    widthOfNewWindow(processor);
+    const std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditorIfNeeded());
     CHECK(processor.windowScale.get() == 2.f);
+    editor->setSize(editor->getWidth() - 1, editor->getHeight());  // as DAWs do, to keep the shape in whole pixels
+    CHECK(processor.windowScale.get() == 2.f);
+    editor->setSize(1225, 650);  // a real change
+    CHECK(processor.windowScale.get() == doctest::Approx(1.25f));
 }
 
 int main(int argc, char** argv) {

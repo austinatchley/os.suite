@@ -191,21 +191,29 @@ void testWindowSize() {
     saved.getStateInformation(normal);
     {
         const std::unique_ptr<juce::AudioProcessorEditor> editor(saved.createEditorIfNeeded());
-        editor->setSize(938, 419);
+        editor->setSize(879, 393);
         dynamic_cast<ParticleBusEditor&>(*editor).showTuning(true);
         saved.getStateInformation(small);
-        check(editor->getWidth() == 938, "opening the tuning table keeps the width");
+        check(editor->getWidth() == 879, "opening the tuning table keeps the width");
         saved.setStateInformation(normal.getData(), static_cast<int>(normal.getSize()));
         saved.getStateInformation(small);
     }
-    check(widthOfNewWindow(saved) == 938, "loading a state leaves the size of an open window alone");
+    check(widthOfNewWindow(saved) == 879, "loading a state leaves the size of an open window alone");
     ParticleBusProcessor loaded;
     loaded.setStateInformation(small.getData(), static_cast<int>(small.getSize()));
-    check(widthOfNewWindow(loaded) == 938 && widthOfNewWindow(loaded, true) == 938,
+    check(widthOfNewWindow(loaded) == 879 && widthOfNewWindow(loaded, true) == 879,
           "the window size loads back, with the tuning table closed or open");
 
     loaded.windowScale.set(2);  // may not fit this screen
-    widthOfNewWindow(loaded, true);
+    {
+        const std::unique_ptr<juce::AudioProcessorEditor> editor(loaded.createEditorIfNeeded());
+        auto& panel = dynamic_cast<ParticleBusEditor&>(*editor);
+        const int width = editor->getWidth();
+        editor->setSize(width - 1, editor->getHeight());  // as DAWs do, to keep the shape in whole pixels
+        panel.showTuning(true);
+        panel.showTuning(false);
+        check(editor->getWidth() == width, "closing the tuning table gives the size back");
+    }
     check(juce::exactlyEqual(loaded.windowScale.get(), 2.0f), "a size reduced to fit the screen isn't remembered");
 
     auto older = loaded.parameters.copyState();
