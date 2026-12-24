@@ -37,6 +37,8 @@ juce_add_plugin(OsLimiter
   PLUGIN_NAME "os.limiter"
   DESCRIPTION "Zero-lookahead mastering limiter"
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
+  MICROPHONE_PERMISSION_ENABLED TRUE  # macOS: without it, the standalone app gets silence and no prompt
+  MICROPHONE_PERMISSION_TEXT "os.limiter processes the audio from your input device."
   COPY_PLUGIN_AFTER_BUILD FALSE)
 os_sign_bundles(OsLimiter)
 
