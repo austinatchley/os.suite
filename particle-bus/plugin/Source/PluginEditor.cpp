@@ -305,8 +305,10 @@ ParticleBusEditor::ParticleBusEditor(ParticleBusProcessor& owner)
         output_.highest = -100;
     };
     setResizable(true, true);
-    setSize(kWidth, kPanelHeight);
+    const float scale = processor_.windowScale.forNewWindow(kWidth, kPanelHeight);
+    setSize(juce::roundToInt(scale * kWidth), juce::roundToInt(scale * kPanelHeight));
     showTuning(false);
+    savedWidth_ = getWidth();
     refresh();
     startTimerHz(view::kFramesPerSecond);
 }
@@ -334,6 +336,10 @@ void ParticleBusEditor::showTuning(bool shown) {
 
 void ParticleBusEditor::resized() {
     body_.setTransform(juce::AffineTransform::scale(static_cast<float>(getWidth()) / kWidth));
+    if (savedWidth_ > 0 && getWidth() != savedWidth_) {  // not while opening: that size may be reduced to fit
+        savedWidth_ = getWidth();
+        processor_.windowScale.set(static_cast<float>(getWidth()) / kWidth);
+    }
 }
 
 void ParticleBusEditor::refresh() {

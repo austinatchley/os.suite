@@ -7,6 +7,7 @@
 #include "osl/Meters.h"
 #include "pbus/ParticleBus.h"
 #include "ui/ABCompare.h"
+#include "ui/WindowScale.h"
 
 // The engine as a plugin. Every setting is a host parameter with the name it has in pbus::visitSettings, and all
 // of them can change while audio runs.
@@ -70,6 +71,7 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
     ABCompare abCompare{parameters};
+    ui::WindowScale windowScale;
 
     bool isPresetModified() const;  // the values differ from the current preset's
     double sampleRate() const { return getSampleRate() > 0 ? getSampleRate() : 48000; }

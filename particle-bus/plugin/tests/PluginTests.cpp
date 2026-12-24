@@ -178,6 +178,44 @@ void testStateKeepsBothSlots() {
     check(is(amount(loaded), 41), "a project without slots clears the old ones");
 }
 
+int widthOfNewWindow(ParticleBusProcessor& processor, bool withTuning = false) {
+    const std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditorIfNeeded());
+    if (withTuning)
+        dynamic_cast<ParticleBusEditor&>(*editor).showTuning(true);
+    return editor->getWidth();
+}
+
+void testWindowSize() {
+    ParticleBusProcessor saved;
+    juce::MemoryBlock normal, small;
+    saved.getStateInformation(normal);
+    {
+        const std::unique_ptr<juce::AudioProcessorEditor> editor(saved.createEditorIfNeeded());
+        editor->setSize(938, 419);
+        dynamic_cast<ParticleBusEditor&>(*editor).showTuning(true);
+        saved.getStateInformation(small);
+        check(editor->getWidth() == 938, "opening the tuning table keeps the width");
+        saved.setStateInformation(normal.getData(), static_cast<int>(normal.getSize()));
+        saved.getStateInformation(small);
+    }
+    check(widthOfNewWindow(saved) == 938, "loading a state leaves the size of an open window alone");
+    ParticleBusProcessor loaded;
+    loaded.setStateInformation(small.getData(), static_cast<int>(small.getSize()));
+    check(widthOfNewWindow(loaded) == 938 && widthOfNewWindow(loaded, true) == 938,
+          "the window size loads back, with the tuning table closed or open");
+
+    loaded.windowScale.set(2);  // may not fit this screen
+    widthOfNewWindow(loaded, true);
+    check(juce::exactlyEqual(loaded.windowScale.get(), 2.0f), "a size reduced to fit the screen isn't remembered");
+
+    auto older = loaded.parameters.copyState();
+    check(!older.hasProperty("window_scale"), "the size stays out of the parameters");
+    juce::MemoryBlock state;
+    juce::AudioProcessor::copyXmlToBinary(*older.createXml(), state);
+    loaded.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    check(juce::exactlyEqual(loaded.windowScale.get(), 1.0f), "an older project gets the normal size");
+}
+
 void testLatencyAndBypass() {
     for (double sampleRate : {44100.0, 48000.0, 88200.0, 96000.0, 192000.0}) {
         ParticleBusProcessor processor;
@@ -317,6 +355,7 @@ int main(int argc, char** argv) {
     testPresetsKeepLevels();
     testStateRoundTrip();
     testStateKeepsBothSlots();
+    testWindowSize();
     testLatencyAndBypass();
     testSecondPrepare();
     testSwitchingBypass();

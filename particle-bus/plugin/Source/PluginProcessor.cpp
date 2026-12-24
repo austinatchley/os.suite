@@ -222,6 +222,7 @@ void ParticleBusProcessor::getStateInformation(juce::MemoryBlock& destination) {
     auto state = live.createCopy();
     state.setProperty("preset", currentPreset_, nullptr);
     state.appendChild(abCompare.toTree(live), nullptr);
+    windowScale.save(state);
     if (const auto xml = state.createXml())
         copyXmlToBinary(*xml, destination);
 }
@@ -235,6 +236,8 @@ void ParticleBusProcessor::setStateInformation(const void* data, int size) {
     abCompare.fromTree(slots);
     state.removeChild(slots, nullptr);
     currentPreset_ = juce::jlimit(0, getNumPrograms() - 1, static_cast<int>(state.getProperty("preset", 0)));
+    if (getActiveEditor() == nullptr)  // an open window keeps its size
+        windowScale.load(state);
     parameters.replaceState(state);
     // JUCE keeps whatever a host sent for a switch (0.8 is "on") and sees no change when "on" is loaded over it
     for (const auto& id : kSwitches) {

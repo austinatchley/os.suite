@@ -86,6 +86,7 @@ private:
     Body body_;
     juce::TooltipWindow tooltips_{this, 600};
     bool tuningShown_ = false;
+    int savedWidth_ = 0;  // 0 until the window has its first size
 
     view::Motion input_{-100, 24}, output_{-100, 24}, limiter_{0, 18};
     std::array<view::Motion, pbus::kBands> reduction_{view::Motion{0, 12}, view::Motion{0, 12}, view::Motion{0, 12}};
