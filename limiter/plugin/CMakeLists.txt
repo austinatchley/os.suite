@@ -20,6 +20,13 @@ endif()
 
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../shared ${CMAKE_BINARY_DIR}/shared)
 
+if(OSL_SANITIZE AND NOT MSVC)
+  # The JPEG reader inside JUCE shifts negative numbers left, which C++17 leaves undefined: let only that pass
+  get_target_property(juce_modules juce::juce_graphics INTERFACE_JUCE_MODULE_PATH)
+  set_source_files_properties(${juce_modules}/juce_graphics/juce_graphics.cpp PROPERTIES
+    COMPILE_OPTIONS -fno-sanitize=shift-base)
+endif()
+
 juce_add_plugin(OsLimiter
   COMPANY_NAME "os.10"
   BUNDLE_ID com.os10.oslimiter
