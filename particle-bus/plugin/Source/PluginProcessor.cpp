@@ -218,8 +218,10 @@ bool ParticleBusProcessor::isPresetModified() const {
 }
 
 void ParticleBusProcessor::getStateInformation(juce::MemoryBlock& destination) {
-    auto state = parameters.copyState();
+    const auto live = parameters.copyState();
+    auto state = live.createCopy();
     state.setProperty("preset", currentPreset_, nullptr);
+    state.appendChild(abCompare.toTree(live), nullptr);
     if (const auto xml = state.createXml())
         copyXmlToBinary(*xml, destination);
 }
@@ -228,7 +230,10 @@ void ParticleBusProcessor::setStateInformation(const void* data, int size) {
     const auto xml = getXmlFromBinary(data, size);
     if (xml == nullptr || !xml->hasTagName(parameters.state.getType()))
         return;
-    const auto state = juce::ValueTree::fromXml(*xml);
+    auto state = juce::ValueTree::fromXml(*xml);
+    const auto slots = state.getChildWithName("AB");  // missing in older projects: clears both slots
+    abCompare.fromTree(slots);
+    state.removeChild(slots, nullptr);
     currentPreset_ = juce::jlimit(0, getNumPrograms() - 1, static_cast<int>(state.getProperty("preset", 0)));
     parameters.replaceState(state);
     // JUCE keeps whatever a host sent for a switch (0.8 is "on") and sees no change when "on" is loaded over it

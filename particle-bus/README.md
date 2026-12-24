@@ -51,6 +51,7 @@ To listen:
    **AMOUNT ON/OFF** is a fair before and after. Without matching, the louder one nearly always seems better.
 4. Set **Amount** by ear. If a compression meter misses its box, use the tone knobs or fix the mix.
 5. **TUNING** opens a table with every value the preset sets.
+   **A** and **B** hold two complete settings to compare. Both are saved with the project.
 6. Switch the matching **off** and export as **32-bit float**. Peaks above 0 dBFS then survive.
 
 The knobs, keys, metal, colours and fonts are shared with os.limiter: see [`shared`](../shared).
