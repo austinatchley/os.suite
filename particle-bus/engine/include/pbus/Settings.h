@@ -118,7 +118,7 @@ inline void assignSettings(Settings& settings, const float* values) {
     });
 }
 
-// The default. Levels, curves, saturation and width follow measurements of The God Particle at 48 kHz; the
+// The default. Levels, curves, saturation and width follow measurements of the reference plugin at 48 kHz; the
 // attack and release times follow less exact ones. docs/RESEARCH.md has the numbers. The final sound is tuned by ear.
 inline Settings masterPreset() {
     return {};
