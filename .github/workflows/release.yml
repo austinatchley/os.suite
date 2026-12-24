@@ -1,0 +1,70 @@
+name: release
+# Drafts a release. Push a tag with the plugin's name and its version from CMakeLists.txt, such as limiter-v0.2.0 or
+# particle-bus-v0.1.0. All of that plugin's checks run first. Nobody else sees the draft until you publish it.
+# A pull request that changes this file runs everything except the last step.
+on:
+  push:
+    tags: ["limiter-v*", "particle-bus-v*"]
+  pull_request:
+    paths: [".github/workflows/release.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: The tag matches the plugin's version
+        if: github.ref_type == 'tag'
+        run: |
+          plugin=${GITHUB_REF_NAME%-v*}
+          grep -q "^project(.* VERSION ${GITHUB_REF_NAME##*-v})" "$plugin/plugin/CMakeLists.txt"
+
+  limiter:
+    needs: version
+    if: github.ref_type != 'tag' || startsWith(github.ref_name, 'limiter-')
+    uses: ./.github/workflows/limiter.yml
+
+  particle-bus:
+    needs: version
+    if: github.ref_type != 'tag' || startsWith(github.ref_name, 'particle-bus-')
+    uses: ./.github/workflows/particle-bus.yml
+
+  draft:
+    needs: [limiter, particle-bus]
+    # One of the two is skipped for a tag
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && contains(needs.*.result, 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: built
+      - name: Name the files
+        run: |
+          mkdir release
+          for plugin in limiter particle-bus; do
+            [ -d "built/os-$plugin-windows" ] || continue
+            version=$(sed -nE 's/^project\(.* VERSION ([0-9.]+)\)/\1/p' "$plugin/plugin/CMakeLists.txt")
+            mv "built/os-$plugin-macos/os-$plugin-macos.zip" "release/os-$plugin-$version-macos.zip"
+            mv "built/os-$plugin-windows" "os-$plugin"
+            rm -f "os-$plugin"/{osl_host_render,osl_shootout,pbus_render}.exe  # only for development
+            zip -qr "release/os-$plugin-$version-windows.zip" "os-$plugin"
+          done
+          for file in release/*.zip; do unzip -l "$file"; done
+          ls -l release
+          [ "$(ls release | wc -l)" -ge 2 ]
+      - name: Draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME##*-v}
+          gh release create "$GITHUB_REF_NAME" release/*.zip --draft --prerelease --verify-tag \
+            --title "os.${GITHUB_REF_NAME%-v*} $version" --notes-file shared/release-notes.md
