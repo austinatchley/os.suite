@@ -1,4 +1,4 @@
-// osl_plugin_selftest: presets, A/B compare, state round-trips and the Output stage on the real processor.
+// osl_plugin_selftest: presets, A/B compare, state round-trips, the Output stage and bypass on the real processor.
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest/doctest.h>
 
@@ -312,6 +312,101 @@ TEST_CASE("Dither is saved with the session, and A/B and presets leave it alone"
     OsLimiterProcessor loaded;
     loadState(loaded, saveState(saved));
     CHECK(value(loaded, "dither") == 1.f);
+}
+
+// ---- bypass ----
+
+namespace {
+
+constexpr int kBypassBlock = 256;
+
+// Noise through the processor. `bypassed` says for each block whether the host bypasses it.
+juce::AudioBuffer<float> renderNoise(OsLimiterProcessor& processor, juce::AudioBuffer<float>& input,
+                                     const std::function<bool(int)>& bypassed) {
+    juce::Random random(1);
+    for (int ch = 0; ch < input.getNumChannels(); ++ch)
+        for (int i = 0; i < input.getNumSamples(); ++i)
+            input.setSample(ch, i, random.nextFloat() * 1.6f - 0.8f);
+    juce::AudioBuffer<float> audio(input);
+    juce::MidiBuffer midi;
+    for (int start = 0; start < audio.getNumSamples(); start += kBypassBlock) {
+        juce::AudioBuffer<float> block(audio.getArrayOfWritePointers(), audio.getNumChannels(), start, kBypassBlock);
+        if (bypassed(start / kBypassBlock))
+            processor.processBlockBypassed(block, midi);
+        else
+            processor.processBlock(block, midi);
+    }
+    return audio;
+}
+
+// Whether output[from, to) is exactly the input, `delay` samples later.
+bool isDelayedInput(const juce::AudioBuffer<float>& input, const juce::AudioBuffer<float>& output, int delay, int from,
+                    int to) {
+    for (int ch = 0; ch < input.getNumChannels(); ++ch)
+        for (int i = from; i < to; ++i)
+            if (output.getSample(ch, i) != (i < delay ? 0.0f : input.getSample(ch, i - delay)))
+                return false;
+    return true;
+}
+
+}  // namespace
+
+TEST_CASE("bypass returns the input, delayed by the reported latency") {
+    for (const double sampleRate : {44100.0, 48000.0, 88200.0, 96000.0, 192000.0})
+        for (const float detector : {0.f, 1.f})
+            for (const float tpStage : {0.f, 1.f})
+                for (const int channels : {1, 2}) {
+                    CAPTURE(sampleRate);
+                    CAPTURE(detector);
+                    CAPTURE(tpStage);
+                    CAPTURE(channels);
+                    OsLimiterProcessor processor;
+                    set(processor, "input_gain", 6.f);
+                    set(processor, "dev_detector", detector);
+                    set(processor, "dev_tp", tpStage);
+                    processor.prepareToPlay(sampleRate, kBypassBlock);
+                    CHECK(processor.getLatencySamples() > 0);
+                    juce::AudioBuffer<float> input(channels, 20 * kBypassBlock);
+                    const auto output = renderNoise(processor, input, [](int) { return true; });
+                    CHECK(isDelayedInput(input, output, processor.getLatencySamples(), 0, input.getNumSamples()));
+                }
+}
+
+TEST_CASE("bypass follows the latency when a dev switch changes it while audio runs") {
+    OsLimiterProcessor processor;
+    processor.prepareToPlay(48000, kBypassBlock);
+    const int before = processor.getLatencySamples();
+    juce::AudioBuffer<float> input(2, 40 * kBypassBlock);
+    const auto output = renderNoise(processor, input, [&](int block) {
+        if (block == 20) {
+            set(processor, "dev_tp", 1.f);
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(200);  // the engine is rebuilt there
+        }
+        return true;
+    });
+    const int after = processor.getLatencySamples();
+    CHECK(after > before);
+    CHECK(isDelayedInput(input, output, before, 0, 20 * kBypassBlock));
+    CHECK(isDelayedInput(input, output, after, 20 * kBypassBlock, input.getNumSamples()));
+}
+
+TEST_CASE("switching bypass on and off plays no old audio") {
+    OsLimiterProcessor switched, never;
+    for (auto* processor : {&switched, &never}) {
+        set(*processor, "input_gain", 6.f);
+        processor->prepareToPlay(48000, kBypassBlock);
+    }
+    constexpr int kOn = 10, kOff = 25, kBlocks = 40;
+    juce::AudioBuffer<float> input(2, kBlocks * kBypassBlock);
+    const auto limited = renderNoise(never, input, [](int) { return false; });
+    const auto output = renderNoise(switched, input, [&](int block) { return block >= kOn && block < kOff; });
+    CHECK(isDelayedInput(input, output, switched.getLatencySamples(), kOn * kBypassBlock, kOff * kBypassBlock));
+    bool same = true;
+    for (int ch = 0; ch < 2; ++ch)
+        for (int i = 0; i < input.getNumSamples(); ++i)
+            if (i < kOn * kBypassBlock || i >= kOff * kBypassBlock)
+                same = same && output.getSample(ch, i) == limited.getSample(ch, i);
+    CHECK(same);
 }
 
 int main(int argc, char** argv) {

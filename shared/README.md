@@ -10,8 +10,10 @@
 A change here shows up in every plugin, so CI builds and tests all of them. What only one plugin needs stays in that
 plugin's folder.
 
-A plugin adds this folder after JUCE and links `os_shared_ui`. To change how the parts look, edit `art/parts.html` or
-`art/finish.py`, then run this in `art`:
+A plugin adds this folder after JUCE and links `os_shared_ui`. On macOS, `os_sign_bundles` signs its finished
+bundles and checks them.
+
+To change how the parts look, edit `art/parts.html` or `art/finish.py`, then run this in `art`:
 
 ```bash
 npm install && npm run render

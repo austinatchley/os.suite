@@ -162,6 +162,8 @@ void OsLimiterProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     live_ = {};
     setLatencySamples(active_->latency());
     outputStage_.prepare(sampleRate_);
+    bypassDelay_.prepare(std::max(512, static_cast<int>(0.01 * sampleRate_)));  // above any engine's latency
+    unheard_.setSize(2, maxBlock_);
     dither_.reset();
     loudness_.prepare(sampleRate_);
     truePeak_.prepare(sampleRate_);
@@ -197,13 +199,39 @@ void OsLimiterProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
     float* left = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : left;
 
+    bypassDelay_.store(left, right, frames);
     meterInput(buffer);
-    for (int start = 0; start < frames; start += maxBlock_)
-        active_->process(left + start, right + start, std::min(maxBlock_, frames - start));
+    limit(left, right, frames);
     meterLimiter(left, right, frames);
     applyOutputStage(left, right, frames);
     dither_.setBits(kDithers[static_cast<int>(parameter(ids::dither))].bits);
     dither_.process(left, right, frames);  // last: any change after it would undo it
+}
+
+// Returns the input as late as the host was told. The limiter keeps running unheard: when bypass ends, it carries on
+// from this audio, not from what it held when bypass began.
+void OsLimiterProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
+    juce::ScopedNoDenormals noDenormals;
+    adoptPendingEngine();
+    if (!active_)
+        return;
+    applyLiveParams();
+    const int channels = buffer.getNumChannels();
+    for (int start = 0; start < buffer.getNumSamples(); start += maxBlock_) {
+        const int frames = std::min(maxBlock_, buffer.getNumSamples() - start);
+        float* left = buffer.getWritePointer(0, start);
+        float* right = channels > 1 ? buffer.getWritePointer(1, start) : left;
+        unheard_.copyFrom(0, 0, left, frames);
+        unheard_.copyFrom(1, 0, right, frames);
+        limit(unheard_.getWritePointer(0), unheard_.getWritePointer(1), frames);
+        bypassDelay_.storeAndDelay(left, right, frames, active_->latency());
+    }
+    active_->resetMeters();
+}
+
+void OsLimiterProcessor::limit(float* left, float* right, int frames) {
+    for (int start = 0; start < frames; start += maxBlock_)
+        active_->process(left + start, right + start, std::min(maxBlock_, frames - start));
 }
 
 // Picks up a rebuilt engine only when the retired slot is free: the audio thread never frees.

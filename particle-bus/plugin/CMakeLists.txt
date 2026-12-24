@@ -32,19 +32,12 @@ juce_add_plugin(ParticleBus
   DESCRIPTION "Mix-bus processor with a final limiter"
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
   COPY_PLUGIN_AFTER_BUILD FALSE)
+os_sign_bundles(ParticleBus)
 target_sources(ParticleBus PRIVATE ${PLUGIN_SOURCES})
 target_include_directories(ParticleBus PRIVATE ${PLUGIN_INCLUDES})
 target_compile_definitions(ParticleBus PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(ParticleBus PRIVATE os_limiter os_shared_ui juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
-
-if(APPLE)
-  # JUCE signs the VST3 and then adds moduleinfo.json, which breaks the signature: sign the finished bundle again
-  add_custom_command(TARGET ParticleBus_VST3 POST_BUILD
-    COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:ParticleBus_VST3>"
-    COMMAND codesign --verify --deep --strict "$<TARGET_BUNDLE_DIR:ParticleBus_VST3>"
-    VERBATIM)
-endif()
 
 # Checks the processor against the engine. With a file name it also draws the editor to a PNG.
 juce_add_console_app(pbus_plugin_tests PRODUCT_NAME "pbus_plugin_tests")
