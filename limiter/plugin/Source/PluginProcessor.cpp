@@ -164,6 +164,8 @@ void OsLimiterProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     outputStage_.prepare(sampleRate_);
     bypassDelay_.prepare(std::max(512, static_cast<int>(0.01 * sampleRate_)));  // above any engine's latency
     unheard_.setSize(2, maxBlock_);
+    bypassFade_.prepare(sampleRate_);
+    bypassedStart_.setSize(2, bypassFade_.length());
     dither_.reset();
     loudness_.prepare(sampleRate_);
     truePeak_.prepare(sampleRate_);
@@ -199,23 +201,39 @@ void OsLimiterProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
     float* left = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : left;
 
-    bypassDelay_.store(left, right, frames);
+    bypassFade_.setBypassed(false);
+    const int fading = std::min(frames, bypassFade_.remaining());
+    if (fading > 0) {
+        bypassedStart_.copyFrom(0, 0, left, fading);
+        bypassedStart_.copyFrom(1, 0, right, fading);
+        bypassDelay_.storeAndDelay(bypassedStart_.getWritePointer(0), bypassedStart_.getWritePointer(1), fading,
+                                   active_->latency());
+    }
+    bypassDelay_.store(left + fading, right + fading, frames - fading);
     meterInput(buffer);
     limit(left, right, frames);
     meterLimiter(left, right, frames);
     applyOutputStage(left, right, frames);
+    for (int i = 0; i < fading; ++i) {
+        const double share = bypassFade_.next();
+        const float processedLeft = left[i], processedRight = right[i];
+        left[i] = BypassFade::blend(processedLeft, bypassedStart_.getSample(0, i), share);
+        right[i] = BypassFade::blend(processedRight, bypassedStart_.getSample(1, i), share);
+    }
     dither_.setBits(kDithers[static_cast<int>(parameter(ids::dither))].bits);
     dither_.process(left, right, frames);  // last: any change after it would undo it
 }
 
 // Returns the input as late as the host was told. The limiter keeps running unheard: when bypass ends, it carries on
-// from this audio, not from what it held when bypass began.
+// from this audio, not from what it held when bypass began. Switching fades between the two.
 void OsLimiterProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
     adoptPendingEngine();
     if (!active_)
         return;
     applyLiveParams();
+    bypassFade_.setBypassed(true);
+    setOutputTargets();
     const int channels = buffer.getNumChannels();
     for (int start = 0; start < buffer.getNumSamples(); start += maxBlock_) {
         const int frames = std::min(maxBlock_, buffer.getNumSamples() - start);
@@ -224,7 +242,15 @@ void OsLimiterProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, 
         unheard_.copyFrom(0, 0, left, frames);
         unheard_.copyFrom(1, 0, right, frames);
         limit(unheard_.getWritePointer(0), unheard_.getWritePointer(1), frames);
+        outputStage_.process(unheard_.getWritePointer(0), unheard_.getWritePointer(1), frames);
         bypassDelay_.storeAndDelay(left, right, frames, active_->latency());
+        const int fading = std::min(frames, bypassFade_.remaining());
+        for (int i = 0; i < fading; ++i) {
+            const double share = bypassFade_.next();
+            const float bypassedLeft = left[i], bypassedRight = right[i];
+            left[i] = BypassFade::blend(unheard_.getSample(0, i), bypassedLeft, share);
+            right[i] = BypassFade::blend(unheard_.getSample(1, i), bypassedRight, share);
+        }
     }
     active_->resetMeters();
 }
@@ -295,9 +321,13 @@ void OsLimiterProcessor::meterLimiter(const float* left, const float* right, int
     active_->resetMeters();
 }
 
+void OsLimiterProcessor::setOutputTargets() {
+    outputStage_.setTargets(parameter(ids::output), live_.inputDb, parameter(ids::match) > 0.5f);
+}
+
 // Output and Gain Match: level only, after the limiter. Loudness and output peak are metered after them.
 void OsLimiterProcessor::applyOutputStage(float* left, float* right, int frames) {
-    outputStage_.setTargets(parameter(ids::output), live_.inputDb, parameter(ids::match) > 0.5f);
+    setOutputTargets();
     const double largestGain = outputStage_.process(left, right, frames);
     outGainDb.store(static_cast<float>(osl::gainToDb(outputStage_.gain())));
     outTpDb.hold(static_cast<float>(truePeak_.heldDb() + osl::gainToDb(largestGain)));

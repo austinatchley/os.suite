@@ -4,6 +4,7 @@
 #include <atomic>
 #include <vector>
 
+#include "audio/BypassFade.h"
 #include "osl/Meters.h"
 #include "pbus/ParticleBus.h"
 #include "ui/ABCompare.h"
@@ -89,6 +90,8 @@ private:
     pbus::ParticleBus engine_;
     osl::DelayLine bypassDelay_;        // the input, as late as the engine's output
     juce::AudioBuffer<float> unheard_;  // what the engine makes while bypassed
+    BypassFade bypassFade_;
+    juce::AudioBuffer<float> bypassedStart_;  // the input, delayed, while it fades out
     osl::LoudnessMeter loudness_;
     osl::TruePeakMeter truePeak_;
 
