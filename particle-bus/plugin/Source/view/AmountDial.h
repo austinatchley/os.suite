@@ -1,15 +1,15 @@
-// The main control: a large knob in the middle of the particle field, with its value as a big readout below.
+// The main control: a large knob in the middle of the sand plate, with its value as a big readout below.
 #pragma once
 #include <memory>
 
 #include "ui/Theme.h"
-#include "ParticleField.h"
+#include "SandPlate.h"
 
 namespace view {
 
 class AmountDial : public juce::Component {
 public:
-    ParticleField field;
+    SandPlate field;
     juce::Slider slider{juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow};
 
     explicit AmountDial(juce::AudioProcessorValueTreeState& parameters) {

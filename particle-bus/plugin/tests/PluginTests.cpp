@@ -3,6 +3,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include <cstdio>
+#include <numeric>
 #include <random>
 
 #include "../Source/PluginEditor.h"
@@ -343,15 +344,68 @@ void drawEditor(const juce::File& folder, int preset, const char* musicPath) {
     }
     std::printf("      %.1f ms to draw everything at 2x\n", (juce::Time::getMillisecondCounterHiRes() - before) / 30);
 
-    view::ParticleField field;
-    field.setSize(350, 330);
+    view::SandPlate plate;
+    plate.setSize(350, 330);
     const auto start = juce::Time::getMillisecondCounterHiRes();
     for (int i = 0; i < 60; ++i) {
-        field.advance({{{0.8f, 1}, {0.8f, 2}, {0.8f, 0}}}, 1);
-        field.createComponentSnapshot(field.getLocalBounds(), true, 2.0f);
+        plate.advance({{{0.8f, 1}, {0.8f, 2}, {0.8f, 0}}}, 1);
+        plate.createComponentSnapshot(plate.getLocalBounds(), true, 2.0f);
     }
-    std::printf("      %.1f ms per frame of the particle field at 2x\n",
-                (juce::Time::getMillisecondCounterHiRes() - start) / 60);
+    std::printf("      %.1f ms per frame of the sand at 2x\n", (juce::Time::getMillisecondCounterHiRes() - start) / 60);
+}
+
+// How much sand lies in each square of 12 points
+std::vector<double> sandMap(view::SandPlate& plate) {
+    const auto picture = plate.createComponentSnapshot(plate.getLocalBounds(), true, 2.0f);
+    const int across = picture.getWidth() / 24, down = picture.getHeight() / 24;
+    std::vector<double> map(static_cast<size_t>(across * down));
+    for (int y = 0; y < down * 24; ++y)
+        for (int x = 0; x < across * 24; ++x)
+            map[static_cast<size_t>(y / 24 * across + x / 24)] += picture.getPixelAt(x, y).getBrightness() > 0.5f;
+    return map;
+}
+double likeness(const std::vector<double>& a,
+                const std::vector<double>& b) {  // 1 for the same pattern, 0 for no relation
+    const auto mean = [](const std::vector<double>& v) {
+        return std::accumulate(v.begin(), v.end(), 0.0) / static_cast<double>(v.size());
+    };
+    const double meanA = mean(a), meanB = mean(b);
+    double ab = 0, aa = 0, bb = 0;
+    for (size_t i = 0; i < a.size(); ++i) {
+        ab += (a[i] - meanA) * (b[i] - meanB);
+        aa += (a[i] - meanA) * (a[i] - meanA);
+        bb += (b[i] - meanB) * (b[i] - meanB);
+    }
+    return ab / std::sqrt(aa * bb);
+}
+
+void testSand() {
+    view::SandPlate plate;
+    plate.setSize(344, 324);
+    const auto after = [&](int frames, float amount, float level) {
+        for (int i = 0; i < frames; ++i)
+            plate.advance({{{level, 1}, {level, 2}, {level, 0}}}, amount);
+        return sandMap(plate);
+    };
+    double same = 1, next = 0;
+    std::vector<double> before;
+    for (int percent = 20; percent <= 200; percent += 20) {
+        const auto pattern = after(60, static_cast<float>(percent) / 100, 0.7f);
+        same = std::min(same, likeness(pattern, after(60, static_cast<float>(percent) / 100, 0.7f)));
+        if (!before.empty())
+            next = std::max(next, likeness(before, pattern));
+        before = pattern;
+    }
+    std::printf("      likeness of the sand: at least %.2f at one amount, at most %.2f 20 %% further\n", same, next);
+    check(same > 0.6, "the sand keeps its lines while Amount stays");
+    check(next < 0.55, "every 20 % of Amount gives the sand other lines");
+
+    after(200, 2, 0);
+    const auto still = after(1, 2, 0);
+    check(still == after(30, 2, 0), "the sand lies still in silence");
+    const double turned = likeness(still, after(60, 1, 0));
+    std::printf("      likeness %.2f after turning the knob in silence\n", turned);
+    check(turned < 0.5, "the sand follows the knob in silence too");
 }
 
 }  // namespace
@@ -359,6 +413,7 @@ void drawEditor(const juce::File& folder, int preset, const char* musicPath) {
 int main(int argc, char** argv) {
     const juce::ScopedJuceInitialiser_GUI juce;
     testPresetsMatchTheEngine();
+    testSand();
     testLiveChangesArrive();
     testPresetsKeepLevels();
     testStateRoundTrip();

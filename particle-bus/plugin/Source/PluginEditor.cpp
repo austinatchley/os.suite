@@ -370,7 +370,7 @@ void ParticleBusEditor::updateInput() {
 }
 
 void ParticleBusEditor::updateAmountAndReduction() {
-    std::array<view::ParticleField::Band, pbus::kBands> bands;
+    std::array<view::SandPlate::Band, pbus::kBands> bands;
     const bool on = value("amount_on") > 0.5f;
     for (int band = 0; band < pbus::kBands; ++band) {
         const auto i = static_cast<size_t>(band);

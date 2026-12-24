@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "ParticleField.h"
+#include "SandPlate.h"
 #include "ui/Theme.h"
 
 namespace view {
