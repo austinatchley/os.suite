@@ -1,6 +1,7 @@
 // The music as particles in orbit around the Amount knob. Lows circle close and slow, highs far and fast.
 // A band's level lights its particles and throws them outward; its compression pulls them back in.
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <vector>
@@ -114,7 +115,12 @@ private:
             return;
         canvas_ = juce::Image(juce::Image::RGB, width_, height_, true, juce::SoftwareImageType());
         const auto count = static_cast<size_t>(width_) * static_cast<size_t>(height_);
-        light_.assign(count, {});
+        for (auto& plane : light_)
+            plane.assign(count, 0);
+        for (auto& row : row_)
+            row.resize(static_cast<size_t>(width_));
+        columns_.resize(static_cast<size_t>(width_));
+        added_.resize(static_cast<size_t>(width_));
         mask_.resize(count);
         haze_.resize(count);
         const float middleX = 0.5f * static_cast<float>(getWidth());
@@ -130,7 +136,7 @@ private:
                 const float title = shade(dx, dy + middleY - 22, 80, 20);
                 const float reading = shade(dx, dy - 113, 100, 30);
                 mask_[i] = lens * title * reading;
-                haze_[i] = std::exp(-radius * radius / (2 * 72.0f * 72.0f));
+                haze_[i] = mask_[i] * std::exp(-radius * radius / (2 * 72.0f * 72.0f));
             }
         render();
     }
@@ -151,24 +157,34 @@ private:
         const auto lamp = lightOf(juce::Colour(0xff2f8f86));
         const float strength = 0.62f * energy * juce::jmin(1.0f, 0.3f + amount_);
         const Light glow{strength * lamp.r, strength * lamp.g, strength * lamp.b};
-        for (size_t i = 0; i < light_.size(); ++i)
-            light_[i] = {haze_[i] * glow.r, haze_[i] * glow.g, haze_[i] * glow.b};
+        for (auto& plane : light_)
+            std::fill(plane.begin(), plane.end(), 0.0f);
         for (const auto& p : particles_)
             addParticle(p);
 
         const auto base = lightOf(ui::col::well);
         juce::Image::BitmapData pixels(canvas_, juce::Image::BitmapData::writeOnly);
         for (int y = 0; y < height_; ++y) {
+            finishRow(0, y, base.r, glow.r);
+            finishRow(1, y, base.g, glow.g);
+            finishRow(2, y, base.b, glow.b);
             auto* line = pixels.getLinePointer(y);
-            for (int x = 0; x < width_; ++x, line += pixels.pixelStride) {
-                const auto i = static_cast<size_t>(y) * static_cast<size_t>(width_) + static_cast<size_t>(x);
-                const auto level = [this, i](float background, float light) {
-                    return static_cast<juce::uint8>(juce::jmin(255.0f, background + mask_[i] * light));
-                };
-                reinterpret_cast<juce::PixelRGB*>(line)->setARGB(
-                    255, level(base.r, light_[i].r), level(base.g, light_[i].g), level(base.b, light_[i].b));
-            }
+            for (size_t x = 0; x < static_cast<size_t>(width_); ++x, line += pixels.pixelStride)
+                reinterpret_cast<juce::PixelRGB*>(line)->setARGB(255, row_[0][x], row_[1][x], row_[2][x]);
         }
+    }
+
+    // One colour of one row: the background, and the light of the lamp and the particles
+    void finishRow(size_t colour, int y, float background, float lamp) {
+        const auto start = static_cast<size_t>(y) * static_cast<size_t>(width_);
+        const float* light = light_[colour].data() + start;
+        const float* mask = mask_.data() + start;
+        const float* haze = haze_.data() + start;
+        auto* out = row_[colour].data();
+        const auto width = static_cast<size_t>(width_);  // a copy: `out` could point at the member, for all C++ knows
+        for (size_t x = 0; x < width; ++x)
+            out[x] = static_cast<juce::uint8>(
+                static_cast<int>(juce::jmin(255.0f, background + mask[x] * light[x] + haze[x] * lamp)));
     }
 
     void addParticle(const Particle& p) {
@@ -193,25 +209,39 @@ private:
         const int right = juce::jmin(width_ - 1, static_cast<int>(std::floor(x + reach)));
         const int top = juce::jmax(0, static_cast<int>(std::ceil(y - reach)));
         const int bottom = juce::jmin(height_ - 1, static_cast<int>(std::floor(y + reach)));
+        if (left > right)
+            return;
         const float scale = 0.5f * (kStamp - 1) / reach;
+        const auto sample = [&](int at, float centre) {
+            return static_cast<int>((static_cast<float>(at) - centre + reach) * scale + 0.5f);
+        };
+        const auto count = static_cast<size_t>(right - left + 1);
+        for (size_t i = 0; i < count; ++i)
+            columns_[i] = sample(left + static_cast<int>(i), x);
         for (int row = top; row <= bottom; ++row) {
-            const int v = juce::roundToInt((static_cast<float>(row) - y + reach) * scale);
-            for (int column = left; column <= right; ++column) {
-                const int u = juce::roundToInt((static_cast<float>(column) - x + reach) * scale);
-                const float add = strength * stamp_[static_cast<size_t>(v * kStamp + u)];
-                auto& light =
-                    light_[static_cast<size_t>(row) * static_cast<size_t>(width_) + static_cast<size_t>(column)];
-                light.r += add * colour.r;
-                light.g += add * colour.g;
-                light.b += add * colour.b;
-            }
+            const float* stamp = stamp_.data() + static_cast<ptrdiff_t>(sample(row, y)) * kStamp;
+            for (size_t i = 0; i < count; ++i)
+                added_[i] = strength * stamp[columns_[i]];
+            const auto start = static_cast<size_t>(row) * static_cast<size_t>(width_) + static_cast<size_t>(left);
+            addRow(light_[0].data() + start, colour.r, count);
+            addRow(light_[1].data() + start, colour.g, count);
+            addRow(light_[2].data() + start, colour.b, count);
         }
+    }
+    void addRow(float* light, float colour, size_t count) const {
+        for (size_t i = 0; i < count; ++i)
+            light[i] += colour * added_[i];
     }
 
     juce::Image canvas_;
     int width_ = 0, height_ = 0;
-    std::vector<Light> light_;
-    std::vector<float> mask_, haze_;
+    // Red, green and blue apart: that way the compiler can add up several pixels at once
+    std::array<std::vector<float>, 3> light_;
+    std::vector<float> mask_, haze_;  // the haze already behind the mask
+    // For one row at a time
+    std::array<std::vector<juce::uint8>, 3> row_;
+    std::vector<int> columns_;
+    std::vector<float> added_;
     std::array<float, static_cast<size_t>(kStamp) * kStamp> stamp_{};
     std::vector<Particle> particles_;
     std::array<Band, pbus::kBands> shown_{};
