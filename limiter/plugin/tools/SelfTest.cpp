@@ -542,7 +542,7 @@ TEST_CASE("kept pictures of the window's parts look the same as new ones") {
         const auto kept = picture();
         drawing::forgetPictures(editor);
         const auto difference = drawing::compare(kept, picture());
-        MESSAGE(scale << "x: " << difference.text().toRawUTF8());
+        MESSAGE(scale << "x: " << difference.text().toStdString());
         CHECK(difference.pixels == 0);
     }
 }

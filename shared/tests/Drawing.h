@@ -83,10 +83,12 @@ struct Difference {
     }
 };
 inline Difference compare(const juce::Image& a, const juce::Image& b) {
+    const juce::Image::BitmapData left(a, juce::Image::BitmapData::readOnly),
+        right(b, juce::Image::BitmapData::readOnly);
     Difference found;
     for (int y = 0; y < a.getHeight(); ++y)
         for (int x = 0; x < a.getWidth(); ++x) {
-            const auto p = a.getPixelAt(x, y), q = b.getPixelAt(x, y);
+            const auto p = left.getPixelColour(x, y), q = right.getPixelColour(x, y);
             const int here = juce::jmax(std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()),
                                         std::abs(p.getBlue() - q.getBlue()));
             found.largest = juce::jmax(found.largest, here);
