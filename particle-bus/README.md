@@ -12,7 +12,7 @@ Input → 3-band EQ → character stage (Amount) → limiter → Output, loudnes
 - **Character stage:** three bands of parallel compression and saturation, and a wider top. Amount goes from 0 to 200 %.
   The highs are saturated at four times the sample rate, so loud cymbals stay free of false tones.
   The bands are split without phase shift, so drum hits keep their punch.
-- **Limiter:** [os.limiter](https://github.com/austinatchley/os.limiter) with its true-peak stage. Off in Master,
+- **Limiter:** [os.limiter](../limiter) with its true-peak stage. Off in Master,
   on in Drum Bus. Switching it on or off doesn't change the latency (3.9 ms at 48 kHz).
 - **Loudness match:** turns the output down to the loudness of the input, so comparisons are fair. Off by default.
   Nothing after the limiter can turn the level up.

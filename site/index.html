@@ -138,7 +138,8 @@
       <tbody>
         <tr><td>True-peak ceiling</td><td>16x reference meter, on music, tones and noise, 44.1 to 192 kHz</td><td>os.limiter</td></tr>
         <tr><td>Loudness meters</td><td>libebur128 and the EBU Tech 3341 test cases</td><td>os.limiter</td></tr>
-        <tr><td>Drum punch</td><td>Peak above average level of a drum loop: 16.9 dB in, 16.7 to 16.9 dB out</td><td>os.particle-bus</td></tr>
+        <tr><td>Drum punch</td><td>Peak above average level of a drum loop: 16.9 dB in, 16.8 dB out at Amount 100</td><td>os.particle-bus</td></tr>
+        <tr><td>Drum Bus glue</td><td>An uneven drum loop: hits 20 % more even, with 1.3 dB more punch</td><td>os.particle-bus</td></tr>
         <tr><td>The plugin sounds like its engine</td><td>Renders through the plugin and the engine, compared</td><td>both</td></tr>
         <tr><td>Host behaviour</td><td>pluginval at its strictest level, 10</td><td>both</td></tr>
         <tr><td>Real-time safety</td><td>No memory allocation on the audio thread</td><td>both</td></tr>
@@ -150,11 +151,11 @@
       <ul>
         <li>These are early versions: os.limiter 0.2 and os.particle-bus 0.1.</li>
         <li>os.limiter's default sound rests on one listener and two songs, in a blind test at equal loudness.</li>
-        <li>os.particle-bus hasn't been tuned by ear yet, and the values in its Drum Bus preset are first guesses.</li>
+        <li>os.particle-bus hasn't been tuned by ear yet. Its Drum Bus preset was set by measuring a synthetic drum loop, not real drums.</li>
         <li>os.particle-bus rings faintly just before a hit, as filters that keep the bands in time do. On a kick it stays 33 dB below the hit.</li>
         <li>A clipper can go louder. os.limiter leaves that out by default because clipping is a sound of its own.</li>
       </ul>
-      <p><a class="text" href="https://github.com/austinatchley/os.limiter/blob/main/docs/PHILOSOPHY.md">how the limiter was designed</a> <a class="text" href="https://github.com/austinatchley/os.limiter/blob/main/docs/EXPERIMENTS.md">what we tried and rejected</a></p>
+      <p><a class="text" href="https://github.com/austinatchley/os.suite/blob/main/limiter/docs/PHILOSOPHY.md">how the limiter was designed</a> <a class="text" href="https://github.com/austinatchley/os.suite/blob/main/limiter/docs/EXPERIMENTS.md">what we tried and rejected</a></p>
     </div>
   </div>
 </section>
@@ -167,12 +168,12 @@
       <article>
         <h3><b>os.</b>particle-bus <small>0.1</small></h3>
         <dl class="spec"><div><dt>Use it on</dt><dd>mix bus, drum bus</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Presets</dt><dd>Master, Drum Bus, every value editable</dd></div><div><dt>Latency</dt><dd>3.9 ms at 48 kHz</dd></div></dl>
-        <p class="row"><a class="button" href="https://github.com/austinatchley/os.particle-bus/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.particle-bus#the-plugin-vst3-au-standalone">build it on a Mac</a></p>
+        <p class="row"><a class="button" href="https://github.com/austinatchley/os.suite/actions/workflows/particle-bus.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.suite/blob/main/particle-bus/README.md#the-plugin-vst3-au-standalone">build it on a Mac</a></p>
       </article>
       <article>
         <h3><b>os.</b>limiter <small>0.2</small></h3>
         <dl class="spec"><div><dt>Use it on</dt><dd>the master, last</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Ceiling</dt><dd>true peak, −0.6 dBTP by default</dd></div><div><dt>Latency</dt><dd>0.73 ms at 48 kHz</dd></div></dl>
-        <p class="row"><a class="button" href="https://github.com/austinatchley/os.limiter/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.limiter#quick-start-on-your-machine">build it on a Mac</a></p>
+        <p class="row"><a class="button" href="https://github.com/austinatchley/os.suite/actions/workflows/limiter.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.suite/blob/main/limiter/README.md#quick-start-on-your-machine">build it on a Mac</a></p>
       </article>
     </div>
     <p class="fine">For Windows, open the newest run and download the file under Artifacts. You need to be signed in to GitHub. AU is macOS only.</p>
@@ -184,7 +185,7 @@
   <div class="wrap">
     <a class="logo" href="#top"><img src="favicon.svg" width="28" height="28" alt=""><span><b>os.</b>suite</span></a>
     <p>by os.10</p>
-    <nav aria-label="Source code"><a href="https://github.com/austinatchley/os.particle-bus">os.particle-bus on GitHub</a><a href="https://github.com/austinatchley/os.limiter">os.limiter on GitHub</a><a href="https://github.com/austinatchley/os.particle-bus/blob/main/docs/RESEARCH.md">where the values come from</a></nav>
+    <nav aria-label="Source code"><a href="https://github.com/austinatchley/os.suite">os.suite on GitHub</a><a href="https://github.com/austinatchley/os.suite/blob/main/particle-bus/docs/RESEARCH.md">where the values come from</a></nav>
   </div>
 </footer>
 <script src="app.js"></script>
