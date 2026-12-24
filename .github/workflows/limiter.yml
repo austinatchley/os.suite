@@ -98,3 +98,52 @@ jobs:
         with:
           name: os-limiter-windows
           path: limiter/dist
+
+  macos:
+    # The only place that checks the AU, Apple's compiler and the macOS signatures.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Engine
+        run: |
+          cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build cpp/build --parallel
+          cpp/build/osl_tests
+      - name: Plugin and its tests
+        run: |
+          cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build plugin/build --parallel --target OsLimiter_VST3 OsLimiter_AU OsLimiter_Standalone osl_plugin_selftest
+          plugin/build/osl_plugin_selftest_artefacts/Release/osl_plugin_selftest
+      - name: Signatures
+        run: |
+          cd plugin/build/OsLimiter_artefacts/Release
+          for bundle in VST3/os-limiter.vst3 AU/os-limiter.component Standalone/os-limiter.app; do
+            codesign --verify --deep --strict --verbose=2 "$bundle"
+          done
+      - name: auval
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto plugin/build/OsLimiter_artefacts/Release/AU/os-limiter.component ~/Library/Audio/Plug-Ins/Components/os-limiter.component
+          killall -9 AudioComponentRegistrar || true  # macOS keeps a list of the AUs: read it again
+          auval -strict -v aufx Oslm Os10
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          for plugin in VST3/os-limiter.vst3 AU/os-limiter.component; do
+            pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process \
+              --validate "$PWD/plugin/build/OsLimiter_artefacts/Release/$plugin"
+          done
+      - name: Package
+        # Zipped here, because the upload drops the permissions that the bundles need
+        run: |
+          mkdir dist
+          for bundle in VST3/os-limiter.vst3 AU/os-limiter.component Standalone/os-limiter.app; do
+            ditto "plugin/build/OsLimiter_artefacts/Release/$bundle" "dist/os-limiter/$(basename "$bundle")"
+          done
+          ditto -c -k --keepParent dist/os-limiter os-limiter-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: os-limiter-macos
+          path: limiter/os-limiter-macos.zip

@@ -84,3 +84,52 @@ jobs:
         with:
           name: os-particle-bus-windows
           path: particle-bus/dist
+
+  macos:
+    # The only place that checks the AU, Apple's compiler and the macOS signatures.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Engine
+        run: |
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build engine/build --parallel
+          engine/build/pbus_tests
+      - name: Plugin and its tests
+        run: |
+          cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build plugin/build --parallel --target ParticleBus_VST3 ParticleBus_AU ParticleBus_Standalone pbus_plugin_tests
+          plugin/build/pbus_plugin_tests_artefacts/Release/pbus_plugin_tests
+      - name: Signatures
+        run: |
+          cd plugin/build/ParticleBus_artefacts/Release
+          for bundle in VST3/os-particle-bus.vst3 AU/os-particle-bus.component Standalone/os-particle-bus.app; do
+            codesign --verify --deep --strict --verbose=2 "$bundle"
+          done
+      - name: auval
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          ditto plugin/build/ParticleBus_artefacts/Release/AU/os-particle-bus.component ~/Library/Audio/Plug-Ins/Components/os-particle-bus.component
+          killall -9 AudioComponentRegistrar || true  # macOS keeps a list of the AUs: read it again
+          auval -strict -v aufx Ospb Os10
+      - name: pluginval (strictness 10)
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          for plugin in VST3/os-particle-bus.vst3 AU/os-particle-bus.component; do
+            pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process \
+              --validate "$PWD/plugin/build/ParticleBus_artefacts/Release/$plugin"
+          done
+      - name: Package
+        # Zipped here, because the upload drops the permissions that the bundles need
+        run: |
+          mkdir dist
+          for bundle in VST3/os-particle-bus.vst3 AU/os-particle-bus.component Standalone/os-particle-bus.app; do
+            ditto "plugin/build/ParticleBus_artefacts/Release/$bundle" "dist/os-particle-bus/$(basename "$bundle")"
+          done
+          ditto -c -k --keepParent dist/os-particle-bus os-particle-bus-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: os-particle-bus-macos
+          path: particle-bus/os-particle-bus-macos.zip
