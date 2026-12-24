@@ -100,6 +100,7 @@ void ParticleBusProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
         appliedValues_[i] = parameterValues_[i]->load();
     engine_.prepare(sampleRate, samplesPerBlock, settings());
     bypassDelay_.prepare(engine_.latency());
+    unheard_.setSize(2, std::max(1, samplesPerBlock));
     setLatencySamples(engine_.latency());
     loudness_.prepare(sampleRate);
     truePeak_.prepare(sampleRate);
@@ -115,6 +116,11 @@ void ParticleBusProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     const int frames = buffer.getNumSamples();
     float* left = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : left;
+    for (int i = 0; i < frames; ++i) {
+        double keptLeft = static_cast<double>(left[i]);
+        double keptRight = static_cast<double>(right[i]);
+        bypassDelay_.process(keptLeft, keptRight);  // only stores: bypass starts from this audio
+    }
     engine_.process(left, right, frames);
 
     meters.inputDb.raise(engine_.inputPeakDb());
@@ -129,16 +135,30 @@ void ParticleBusProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     meterOutput(left, right, frames);
 }
 
+// Returns the input as late as the host was told. The engine keeps running unheard: when bypass ends, it carries on from
+// this audio, not from what it held when bypass began.
 void ParticleBusProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
+    juce::ScopedNoDenormals noDenormals;
+    if (buffer.getNumChannels() == 0)
+        return;
+    applyChangedSettings();
     const bool stereo = buffer.getNumChannels() > 1;
-    for (int i = 0; i < buffer.getNumSamples(); ++i) {
-        double left = static_cast<double>(buffer.getSample(0, i));
-        double right = stereo ? static_cast<double>(buffer.getSample(1, i)) : left;
-        bypassDelay_.process(left, right);
-        buffer.setSample(0, i, static_cast<float>(left));
-        if (stereo)
-            buffer.setSample(1, i, static_cast<float>(right));
+    for (int start = 0; start < buffer.getNumSamples(); start += unheard_.getNumSamples()) {
+        const int frames = std::min(unheard_.getNumSamples(), buffer.getNumSamples() - start);
+        float* left = buffer.getWritePointer(0, start);
+        float* right = stereo ? buffer.getWritePointer(1, start) : left;
+        unheard_.copyFrom(0, 0, left, frames);
+        unheard_.copyFrom(1, 0, right, frames);
+        engine_.process(unheard_.getWritePointer(0), unheard_.getWritePointer(1), frames);
+        for (int i = 0; i < frames; ++i) {
+            double delayedLeft = static_cast<double>(left[i]);
+            double delayedRight = static_cast<double>(right[i]);
+            bypassDelay_.process(delayedLeft, delayedRight);
+            left[i] = static_cast<float>(delayedLeft);
+            right[i] = static_cast<float>(delayedRight);
+        }
     }
+    engine_.resetMeters();
 }
 
 void ParticleBusProcessor::applyChangedSettings() {

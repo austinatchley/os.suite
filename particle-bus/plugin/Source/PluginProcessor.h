@@ -85,7 +85,8 @@ private:
     std::vector<float> appliedValues_;                  // what the engine has
     pbus::Settings liveSettings_;
     pbus::ParticleBus engine_;
-    osl::DelayLine bypassDelay_;
+    osl::DelayLine bypassDelay_;        // the input, as late as the engine's output
+    juce::AudioBuffer<float> unheard_;  // what the engine makes while bypassed
     osl::LoudnessMeter loudness_;
     osl::TruePeakMeter truePeak_;
 

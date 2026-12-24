@@ -169,6 +169,47 @@ void testSecondPrepare() {
     }
 }
 
+// Bypassed from block kOn to kOff, the input arrives late by the latency. Outside that, nothing gives the switch away.
+void testSwitchingBypass() {
+    constexpr int kOn = 60 * kBlock, kOff = 120 * kBlock;
+    for (int channels : {1, 2}) {
+        ParticleBusProcessor switched, never;
+        for (auto* processor : {&switched, &never}) {
+            set(*processor, "limiter", 1);
+            processor->prepareToPlay(kSampleRate, kBlock);
+        }
+        const int latency = switched.getLatencySamples();
+        const juce::AudioBuffer<float> input = noise();
+        juce::AudioBuffer<float> output = noise(), expected = noise();
+        juce::MidiBuffer midi;
+        for (int start = 0; start < kFrames; start += kBlock) {
+            juce::AudioBuffer<float> block(output.getArrayOfWritePointers(), channels, start, kBlock);
+            juce::AudioBuffer<float> expectedBlock(expected.getArrayOfWritePointers(), channels, start, kBlock);
+            never.processBlock(expectedBlock, midi);
+            if (start >= kOn && start < kOff)
+                switched.processBlockBypassed(block, midi);
+            else
+                switched.processBlock(block, midi);
+        }
+        int wrongBypassed = 0, wrongAfter = 0, lastWrongBypassed = 0;
+        for (int channel = 0; channel < channels; ++channel)
+            for (int i = 0; i < kFrames; ++i) {
+                const bool bypassed = i >= kOn && i < kOff;
+                const float wanted = bypassed ? input.getSample(channel, i - latency) : expected.getSample(channel, i);
+                if (juce::exactlyEqual(output.getSample(channel, i), wanted))
+                    continue;
+                ++(bypassed ? wrongBypassed : wrongAfter);
+                if (bypassed)
+                    lastWrongBypassed = i - kOn + 1;
+            }
+        const juce::String in = channels == 1 ? " (mono)" : " (stereo)";
+        check(wrongBypassed == 0, ("switching bypass on plays no old audio" + in).toRawUTF8());
+        check(wrongAfter == 0, ("switching bypass off plays no old audio" + in).toRawUTF8());
+        std::printf("      wrong samples: %d while bypassed (the last is number %d; latency %d), %d after\n",
+                    wrongBypassed, lastWrongBypassed, latency, wrongAfter);
+    }
+}
+
 void savePicture(ParticleBusEditor& editor, const juce::File& file, float pixelsPerPoint = 2) {
     const auto image = editor.createComponentSnapshot(editor.getLocalBounds(), true, pixelsPerPoint);
     file.deleteFile();
@@ -233,6 +274,7 @@ int main(int argc, char** argv) {
     testStateRoundTrip();
     testLatencyAndBypass();
     testSecondPrepare();
+    testSwitchingBypass();
     if (argc > 1)
         for (int preset = 0; preset < 2; ++preset)
             drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]), preset,
