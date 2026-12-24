@@ -114,11 +114,13 @@ Build the plugin. JUCE is fetched automatically, or pass `-DJUCE_DIR=...`. On ma
 cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release && cmake --build plugin/build -j
 ```
 
+On macOS it runs on Apple Silicon and Intel, from macOS 11. Pass `-DCMAKE_OSX_ARCHITECTURES=arm64` for a quicker build on your own Mac. Finished versions are under [Releases](https://github.com/austinatchley/os.suite/releases).
+
 ## Windows (with WSL)
 
 WSL is Linux, so anything built inside it is a Linux binary: your DAW, Pro-L 2 and Ozone can't load it. The rule:
 
-- **Build the plugin and `osl_host_render` natively on Windows.** Either download them ready-built (GitHub → Actions → latest `build` run → `os-limiter-windows` artifact), or build with Visual Studio 2022 (Desktop C++ workload) and CMake:
+- **Build the plugin and `osl_host_render` natively on Windows.** Either download them ready-built (GitHub → Actions → latest `limiter` run → `os-limiter-windows` artifact), or build with Visual Studio 2022 (Desktop C++ workload) and CMake:
 
   ```bash
   cmake -S plugin -B plugin/build
