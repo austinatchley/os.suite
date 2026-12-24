@@ -541,7 +541,9 @@ TEST_CASE("kept pictures of the window's parts look the same as new ones") {
         }
         const auto kept = picture();
         drawing::forgetPictures(editor);
-        CHECK(drawing::difference(kept, picture()) <= 24);  // soft edges round differently; an old digit is far off
+        const auto difference = drawing::compare(kept, picture());
+        MESSAGE(scale << "x: " << difference.text().toRawUTF8());
+        CHECK(difference.pixels == 0);
     }
 }
 

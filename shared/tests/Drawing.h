@@ -70,16 +70,32 @@ inline void forgetPictures(juce::Component& component) {
         forgetPictures(*child);
 }
 
-// The largest difference between two pictures, in steps of 255
-inline int difference(const juce::Image& a, const juce::Image& b) {
+// How two pictures of the same size differ, in steps of 255
+struct Difference {
     int largest = 0;
+    int pixels = 0;             // that differ by more than kSoftEdge
+    juce::Rectangle<int> area;  // around those
+
+    static constexpr int kSoftEdge = 24;  // soft edges round differently; an old digit is far off
+    juce::String text() const {
+        return "at most " + juce::String(largest) + " of 255; " + juce::String(pixels) + " pixels over " +
+               juce::String(kSoftEdge) + ", within " + area.toString();
+    }
+};
+inline Difference compare(const juce::Image& a, const juce::Image& b) {
+    Difference found;
     for (int y = 0; y < a.getHeight(); ++y)
         for (int x = 0; x < a.getWidth(); ++x) {
             const auto p = a.getPixelAt(x, y), q = b.getPixelAt(x, y);
-            largest = juce::jmax(largest, std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()),
-                                 std::abs(p.getBlue() - q.getBlue()));
+            const int here = juce::jmax(std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()),
+                                        std::abs(p.getBlue() - q.getBlue()));
+            found.largest = juce::jmax(found.largest, here);
+            if (here > Difference::kSoftEdge) {
+                ++found.pixels;
+                found.area = found.area.getUnion({x, y, 1, 1});
+            }
         }
-    return largest;
+    return found;
 }
 
 }  // namespace drawing

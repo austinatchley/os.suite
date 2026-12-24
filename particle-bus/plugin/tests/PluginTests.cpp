@@ -411,10 +411,9 @@ void testKeptPictures() {
         }
         const auto kept = picture();
         drawing::forgetPictures(editor);
-        const int difference = drawing::difference(kept, picture());
-        std::printf("      largest difference at %.2fx: %d of 255\n", static_cast<double>(scale), difference);
-        // Soft edges round differently; an old digit is far off
-        check(difference <= 24, "kept pictures of the window's parts look the same as new ones");
+        const auto difference = drawing::compare(kept, picture());
+        std::printf("      %.2fx: %s\n", static_cast<double>(scale), difference.text().toRawUTF8());
+        check(difference.pixels == 0, "kept pictures of the window's parts look the same as new ones");
     }
 }
 
