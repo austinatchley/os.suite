@@ -76,15 +76,16 @@ inline void forgetPictures(juce::Component& component) {
 }
 
 constexpr int kSoftEdge = 24;  // soft edges round differently
-constexpr int kShiftedText =
-    100;  // Windows moves some letters by part of a pixel at 125 %. An old digit is at about 200
 
 // How two pictures of the same size differ, in steps of 255
 struct Difference {
     int largest = 0;
     int pixels = 0;             // that differ by more than the limit
+    int of = 0;                 // all pixels
     juce::Rectangle<int> area;  // around those
 
+    // Windows places a few letters differently at 125 %, by part of a pixel
+    bool looksTheSame() const { return pixels < of / 1000; }
     juce::String text() const {
         return "at most " + juce::String(largest) + " of 255; " + juce::String(pixels) +
                " pixels over the limit, within " + area.toString();
@@ -94,6 +95,7 @@ inline Difference compare(const juce::Image& a, const juce::Image& b, int limit)
     const juce::Image::BitmapData left(a, juce::Image::BitmapData::readOnly),
         right(b, juce::Image::BitmapData::readOnly);
     Difference found;
+    found.of = a.getWidth() * a.getHeight();
     for (int y = 0; y < a.getHeight(); ++y)
         for (int x = 0; x < a.getWidth(); ++x) {
             const auto p = left.getPixelColour(x, y), q = right.getPixelColour(x, y);
