@@ -1,0 +1,41 @@
+INSTALLING AN os.suite PLUGIN
+
+This is an early version. The files aren't signed with a paid certificate, so macOS and Windows warn about them.
+Only install files that you downloaded from https://github.com/austinatchley/os.suite/releases
+
+
+MAC (macOS 11 or newer, Apple Silicon or Intel)
+
+1. Quit your DAW and unzip the download.
+2. In Finder, choose Go > Go to Folder, and enter:  ~/Library/Audio/Plug-Ins
+3. Copy the .vst3 file into the folder VST3 there, and the .component file into Components.
+   Logic Pro uses the .component file. Most others use the .vst3 file.
+4. macOS blocks downloads that aren't signed. To allow this plugin, open Terminal and paste the lines for it:
+
+   os.limiter
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/os-limiter.vst3
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/os-limiter.component
+
+   os.particle-bus
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/os-particle-bus.vst3
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/os-particle-bus.component
+
+5. Start your DAW and let it scan for new plugins.
+
+The standalone app needs no DAW. If macOS blocks it, open System Settings > Privacy & Security and choose Open Anyway.
+On older versions, right-click the app and choose Open.
+
+
+WINDOWS (64-bit Windows 10 or 11)
+
+1. Close your DAW and unzip the download.
+2. Copy the .vst3 folder into:  C:\Program Files\Common Files\VST3
+3. Start your DAW and let it scan for new plugins.
+
+The .exe is a standalone app that needs no DAW. If Windows shows "Windows protected your PC", choose More info, then
+Run anyway.
+
+
+UNINSTALLING
+
+Delete the files that you copied.

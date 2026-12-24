@@ -6,9 +6,10 @@ on:
   pull_request:
     paths: ["particle-bus/**", "shared/**", "limiter/cpp/**", "limiter/fixtures/corpus/**", ".clang-format", ".github/workflows/particle-bus.yml"]
   workflow_dispatch:
+  workflow_call:  # by release.yml
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: particle-bus-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -80,7 +81,8 @@ jobs:
           Copy-Item -Recurse plugin/build/ParticleBus_artefacts/Release/VST3/os-particle-bus.vst3 dist/
           Copy-Item plugin/build/ParticleBus_artefacts/Release/Standalone/os-particle-bus.exe dist/
           Copy-Item engine/build/Release/pbus_render.exe dist/
-          Copy-Item ../LICENSE, ../THIRD_PARTY.md, ../shared/fonts/*-OFL.txt dist/
+          ../shared/check-windows-files.ps1 dist
+          Copy-Item ../INSTALL.txt, ../LICENSE, ../THIRD_PARTY.md, ../THIRD_PARTY_NOTICES.txt, ../shared/fonts/*-OFL.txt dist/
       - uses: actions/upload-artifact@v4
         with:
           name: os-particle-bus-windows
@@ -88,8 +90,9 @@ jobs:
 
   macos:
     # The only place that checks the AU, Apple's compiler and the macOS signatures.
-    # An Intel Mac, because GitHub often has no Apple Silicon one free. A run started by hand asks for Apple Silicon.
-    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15' || 'macos-15-intel' }}
+    # An Intel Mac, because GitHub often has no Apple Silicon one free. Releases and runs started by hand ask for
+    # Apple Silicon.
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -103,12 +106,8 @@ jobs:
           cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release
           cmake --build plugin/build --parallel --target ParticleBus_VST3 ParticleBus_AU ParticleBus_Standalone pbus_plugin_tests
           plugin/build/pbus_plugin_tests_artefacts/Release/pbus_plugin_tests
-      - name: Signatures
-        run: |
-          cd plugin/build/ParticleBus_artefacts/Release
-          for bundle in VST3/os-particle-bus.vst3 AU/os-particle-bus.component Standalone/os-particle-bus.app; do
-            codesign --verify --deep --strict --verbose=2 "$bundle"
-          done
+      - name: Signatures, processors and oldest macOS
+        run: bash ../shared/check-mac-bundles.sh plugin/build/ParticleBus_artefacts/Release
       - name: auval
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
@@ -131,9 +130,9 @@ jobs:
           for bundle in VST3/os-particle-bus.vst3 AU/os-particle-bus.component Standalone/os-particle-bus.app; do
             ditto "plugin/build/ParticleBus_artefacts/Release/$bundle" "dist/os-particle-bus/$(basename "$bundle")"
           done
-          cp ../LICENSE ../THIRD_PARTY.md ../shared/fonts/*-OFL.txt dist/os-particle-bus/
+          cp ../INSTALL.txt ../LICENSE ../THIRD_PARTY.md ../THIRD_PARTY_NOTICES.txt ../shared/fonts/*-OFL.txt dist/os-particle-bus/
           ditto -c -k --keepParent dist/os-particle-bus os-particle-bus-macos.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: os-particle-bus-macos-${{ runner.arch }}
+          name: os-particle-bus-macos
           path: particle-bus/os-particle-bus-macos.zip

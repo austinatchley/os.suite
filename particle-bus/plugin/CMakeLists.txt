@@ -1,6 +1,7 @@
 # Build:  cmake -S plugin -B plugin/build && cmake --build plugin/build --config Release
 # JUCE 8.0.4 is fetched unless -DJUCE_DIR=/path/to/JUCE is given.
 cmake_minimum_required(VERSION 3.22)
+include(${CMAKE_CURRENT_LIST_DIR}/../../shared/Platforms.cmake)
 project(ParticleBus VERSION 0.1.0)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

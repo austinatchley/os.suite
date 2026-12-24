@@ -9,7 +9,7 @@ there. It uses the following, each under its own licence.
 |---|---|
 | [JUCE 8.0.4](https://github.com/juce-framework/JUCE/tree/8.0.4), downloaded by the build | AGPLv3, or JUCE's commercial licence. We use it under the AGPLv3 |
 | VST3 SDK by Steinberg, included in JUCE | GPLv3, or Steinberg's own licence. We use it under the GPLv3 |
-| Other libraries included in JUCE | Listed in [JUCE's licence file](https://github.com/juce-framework/JUCE/blob/8.0.4/LICENSE.md) |
+| Other libraries included in JUCE | Their full notices are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) |
 | [Inter](https://github.com/rsms/inter) | [SIL Open Font License 1.1](shared/fonts/Inter-OFL.txt) |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | [SIL Open Font License 1.1](shared/fonts/JetBrainsMono-OFL.txt) |
 
