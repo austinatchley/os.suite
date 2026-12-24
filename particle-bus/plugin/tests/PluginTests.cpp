@@ -153,6 +153,22 @@ void testLatencyAndBypass() {
     }
 }
 
+void testSecondPrepare() {
+    ParticleBusProcessor fresh;
+    fresh.prepareToPlay(kSampleRate, kBlock);
+    const auto expected = run(fresh);
+    for (double sampleRateBefore : {kSampleRate, 96000.0}) {
+        ParticleBusProcessor processor;
+        processor.prepareToPlay(sampleRateBefore, kBlock);
+        run(processor);
+        processor.releaseResources();
+        processor.prepareToPlay(kSampleRate, kBlock);
+        const juce::String what =
+            "stopped at " + juce::String(sampleRateBefore, 0) + " Hz and started again, it sounds like new";
+        check(largestDifference(expected, run(processor)) <= 0.0f, what.toRawUTF8());
+    }
+}
+
 void savePicture(ParticleBusEditor& editor, const juce::File& file, float pixelsPerPoint = 2) {
     const auto image = editor.createComponentSnapshot(editor.getLocalBounds(), true, pixelsPerPoint);
     file.deleteFile();
@@ -216,6 +232,7 @@ int main(int argc, char** argv) {
     testPresetsKeepLevels();
     testStateRoundTrip();
     testLatencyAndBypass();
+    testSecondPrepare();
     if (argc > 1)
         for (int preset = 0; preset < 2; ++preset)
             drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]), preset,
