@@ -302,6 +302,25 @@ TEST_CASE("Dither rounds the output to its bit depth, and only when it is on") {
     CHECK(worstDifference(undithered, 0, renderLoud(processor, 2)) == 0.0);
 }
 
+TEST_CASE("a state without A/B slots clears the old ones") {
+    for (const int active : {0, 1}) {
+        CAPTURE(active);
+        OsLimiterProcessor processor;
+        set(processor, "input_gain", -4.8f);
+        processor.ab.select(1);
+        set(processor, "input_gain", 20.4f);
+        processor.ab.select(active);
+
+        OsLimiterProcessor older;
+        set(older, "input_gain", 7.8f);
+        loadState(processor, stateFrom(older.apvts.copyState()));
+        CHECK(processor.ab.active() == 0);
+        CHECK(gainIs(processor, "input_gain", 7.8f));
+        processor.ab.toggle();
+        CHECK(gainIs(processor, "input_gain", 7.8f));
+    }
+}
+
 TEST_CASE("Dither is saved with the session, and A/B and presets leave it alone") {
     OsLimiterProcessor saved;
     saved.ab.select(1);  // A is stored with Dither off
