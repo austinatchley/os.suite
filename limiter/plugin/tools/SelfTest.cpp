@@ -1,9 +1,10 @@
 // osl_plugin_selftest: presets, A/B compare, state round-trips, the Output stage and bypass on the real processor.
-#define DOCTEST_CONFIG_IMPLEMENT
-#include <doctest/doctest.h>
-
 #include "../Source/PluginEditor.h"
 #include "../Source/PluginProcessor.h"
+
+// After the plugin: on Windows, doctest brings in windows.h, whose Rectangle clashes with JUCE's
+#define DOCTEST_CONFIG_IMPLEMENT
+#include <doctest/doctest.h>
 
 namespace {
 
