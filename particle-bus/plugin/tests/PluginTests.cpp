@@ -410,10 +410,15 @@ void testKeptPictures() {
             picture();
         }
         const auto kept = picture();
+        drawing::repaintAll(editor);
+        const auto whole = picture();
+        const auto old = drawing::compare(kept, whole, drawing::kSoftEdge);
         drawing::forgetPictures(editor);
-        const auto difference = drawing::compare(kept, picture());
-        std::printf("      %.2fx: %s\n", static_cast<double>(scale), difference.text().toRawUTF8());
-        check(difference.pixels == 0, "kept pictures of the window's parts look the same as new ones");
+        const auto look = drawing::compare(whole, picture(), drawing::kShiftedText);
+        std::printf("      %.2fx: old content %s\n", static_cast<double>(scale), old.text().toRawUTF8());
+        std::printf("      %.2fx: look %s\n", static_cast<double>(scale), look.text().toRawUTF8());
+        check(old.pixels == 0, "kept pictures are up to date");
+        check(look.pixels == 0, "kept pictures of the window's parts look the same as new ones");
     }
 }
 

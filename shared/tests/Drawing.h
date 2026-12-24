@@ -64,25 +64,33 @@ inline Cost measure(juce::Component& window, int frames, const std::function<voi
     return cost;
 }
 
+inline void repaintAll(juce::Component& component) {
+    component.repaint();
+    for (auto* child : component.getChildren())
+        repaintAll(*child);
+}
 inline void forgetPictures(juce::Component& component) {
     component.setCachedComponentImage(nullptr);
     for (auto* child : component.getChildren())
         forgetPictures(*child);
 }
 
+constexpr int kSoftEdge = 24;  // soft edges round differently
+constexpr int kShiftedText =
+    100;  // Windows moves some letters by part of a pixel at 125 %. An old digit is at about 200
+
 // How two pictures of the same size differ, in steps of 255
 struct Difference {
     int largest = 0;
-    int pixels = 0;             // that differ by more than kSoftEdge
+    int pixels = 0;             // that differ by more than the limit
     juce::Rectangle<int> area;  // around those
 
-    static constexpr int kSoftEdge = 24;  // soft edges round differently; an old digit is far off
     juce::String text() const {
-        return "at most " + juce::String(largest) + " of 255; " + juce::String(pixels) + " pixels over " +
-               juce::String(kSoftEdge) + ", within " + area.toString();
+        return "at most " + juce::String(largest) + " of 255; " + juce::String(pixels) +
+               " pixels over the limit, within " + area.toString();
     }
 };
-inline Difference compare(const juce::Image& a, const juce::Image& b) {
+inline Difference compare(const juce::Image& a, const juce::Image& b, int limit) {
     const juce::Image::BitmapData left(a, juce::Image::BitmapData::readOnly),
         right(b, juce::Image::BitmapData::readOnly);
     Difference found;
@@ -92,7 +100,7 @@ inline Difference compare(const juce::Image& a, const juce::Image& b) {
             const int here = juce::jmax(std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()),
                                         std::abs(p.getBlue() - q.getBlue()));
             found.largest = juce::jmax(found.largest, here);
-            if (here > Difference::kSoftEdge) {
+            if (here > limit) {
                 ++found.pixels;
                 found.area = found.area.getUnion({x, y, 1, 1});
             }

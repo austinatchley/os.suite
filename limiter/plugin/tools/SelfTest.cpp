@@ -540,10 +540,14 @@ TEST_CASE("kept pictures of the window's parts look the same as new ones") {
             picture();
         }
         const auto kept = picture();
+        drawing::repaintAll(editor);
+        const auto whole = picture();
+        const auto old = drawing::compare(kept, whole, drawing::kSoftEdge);
         drawing::forgetPictures(editor);
-        const auto difference = drawing::compare(kept, picture());
-        MESSAGE(scale << "x: " << difference.text().toStdString());
-        CHECK(difference.pixels == 0);
+        const auto look = drawing::compare(whole, picture(), drawing::kShiftedText);
+        MESSAGE(scale << "x: old content " << old.text().toStdString() << "; look " << look.text().toStdString());
+        CHECK(old.pixels == 0);
+        CHECK(look.pixels == 0);
     }
 }
 
