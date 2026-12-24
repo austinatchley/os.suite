@@ -1,4 +1,4 @@
-"""Master against measurements of The God Particle (docs/RESEARCH.md): 48 kHz, its limiter off."""
+"""Master against measurements of the reference plugin (docs/RESEARCH.md): 48 kHz, its limiter off."""
 import numpy as np
 import pytest
 

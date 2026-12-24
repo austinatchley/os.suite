@@ -1,7 +1,7 @@
 # os.particle-bus
 
-A mix-bus processor in the spirit of Cradle's The God Particle, built to be the **last plugin on the mix
-bus**. It also works on a drum bus. It's a prototype: the engine works, but nobody has tuned the sound by ear yet.
+A mix-bus processor, built to be the **last plugin on the mix bus**. It also works on a drum bus. It's a prototype: the
+engine works, but nobody has tuned the sound by ear yet.
 
 ![The Master preset playing](docs/panel.png)
 
@@ -18,13 +18,12 @@ Input → 3-band EQ → character stage (Amount) → limiter → Output, loudnes
   Nothing after the limiter can turn the level up.
 - **Presets:** *Master* (the default) and *Drum Bus*. They are two sets of values for the same engine.
 
-This is an independent project, not affiliated with Cradle or Jaycen Joshua. It isn't a copy of their plugin.
-
 ## Where the values come from
 
 Every setting can be changed, and [docs/RESEARCH.md](docs/RESEARCH.md) says which values were read from a source,
-reported by someone, or guessed. In short: Master follows measurements of The God Particle (the demo, from the outside), from
-tone curves to attack and release times. Drum Bus was set by measuring a synthetic drum loop, for glue with medium punch.
+reported by someone, or guessed. In short: Master follows measurements of a commercial mix-bus plugin (its demo, from the
+outside), from tone curves to attack and release times. This project isn't affiliated with its maker and uses none of its
+code. Drum Bus was set by measuring a synthetic drum loop, for glue with medium punch.
 
 ## Input level matters
 

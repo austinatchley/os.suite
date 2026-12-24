@@ -173,7 +173,7 @@ TEST_CASE("moving the crossovers while audio runs never allocates") {
     }
 }
 
-TEST_CASE("the latency is no higher than The God Particle's") {
+TEST_CASE("the latency is no higher than the reference plugin's") {
     pbus::ParticleBus engine;
     engine.prepare(48000, 512, {});
     CHECK(engine.latency() <= 189);

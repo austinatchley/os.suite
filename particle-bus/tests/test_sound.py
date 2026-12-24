@@ -85,7 +85,7 @@ def test_loudness_matching_removes_the_level_advantage(name):
 
 @pytest.mark.parametrize("peak_db", [-12, -6, 0])
 def test_amount_keeps_the_punch_of_drums(peak_db):
-    """Amount 100 keeps the crest factor of the input. (The God Particle: 0 to +0.1 dB.) Crossovers that shift
+    """Amount 100 keeps the crest factor of the input. (The reference plugin: 0 to +0.1 dB.) Crossovers that shift
     the phase would cost about 1 dB here."""
     def crest_db(x):
         return engine.db(np.abs(x).max() / np.sqrt((x ** 2).mean()))
@@ -107,7 +107,7 @@ def test_export_then_master_with_os_limiter(name):
     """The intended use: export without a limiter as 32-bit float, then os.limiter in the master project."""
     x = peaking_at(engine.corpus(name), -1)
     export_first = engine.render_os_limiter(engine.render(x), "input_gain_db=6")
-    # The same 6 dB of drive, 5 of them into the companion's limiter, as The God Particle does by default
+    # The same 6 dB of drive, 5 of them into the companion's limiter, as the reference plugin does by default
     limited_twice = engine.render_os_limiter(engine.render(x, "limiter=1", "limiter_drive=5"), "input_gain_db=1")
     for y in (export_first, limited_twice):
         assert engine.true_peak_db(y) < CEILING_DB + REFERENCE_TOLERANCE_DB

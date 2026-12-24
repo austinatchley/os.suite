@@ -82,7 +82,7 @@ using Bands = std::array<double, kBands>;
 // delay the lows more than the highs, which costs drums about 1 dB of punch.
 class ThreeBandSplit {
 public:
-    // The low crossover sets how long the filters must be: 151 samples at 48 kHz, as in The God Particle.
+    // The low crossover sets how long the filters must be: 151 samples at 48 kHz, as in the reference plugin.
     static int delayFor(double sampleRate) { return static_cast<int>(std::lround(151 * sampleRate / 48000)); }
 
     void prepare(double sampleRate, int highLead) {
