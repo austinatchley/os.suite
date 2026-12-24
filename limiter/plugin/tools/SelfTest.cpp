@@ -341,6 +341,7 @@ TEST_CASE("Dither is saved with the session, and A/B and presets leave it alone"
 namespace {
 
 constexpr int kBypassBlock = 256;
+constexpr int kFade = 480;  // samples at 48 kHz
 
 // Noise through the processor. `bypassed` says for each block whether the host bypasses it.
 juce::AudioBuffer<float> renderNoise(OsLimiterProcessor& processor, juce::AudioBuffer<float>& input,
@@ -422,13 +423,52 @@ TEST_CASE("switching bypass on and off plays no old audio") {
     juce::AudioBuffer<float> input(2, kBlocks * kBypassBlock);
     const auto limited = renderNoise(never, input, [](int) { return false; });
     const auto output = renderNoise(switched, input, [&](int block) { return block >= kOn && block < kOff; });
-    CHECK(isDelayedInput(input, output, switched.getLatencySamples(), kOn * kBypassBlock, kOff * kBypassBlock));
-    bool same = true;
+    const int on = kOn * kBypassBlock, off = kOff * kBypassBlock, latency = switched.getLatencySamples();
+    CHECK(isDelayedInput(input, output, latency, on + kFade, off));
+    bool same = true, between = true;
     for (int ch = 0; ch < 2; ++ch)
-        for (int i = 0; i < input.getNumSamples(); ++i)
-            if (i < kOn * kBypassBlock || i >= kOff * kBypassBlock)
-                same = same && output.getSample(ch, i) == limited.getSample(ch, i);
+        for (int i = 0; i < input.getNumSamples(); ++i) {
+            const float heard = output.getSample(ch, i), wet = limited.getSample(ch, i);
+            if (i < on || i >= off + kFade)
+                same = same && heard == wet;
+            else if (i < on + kFade || i >= off) {
+                const float dry = input.getSample(ch, i - latency);
+                between = between && heard >= std::min(wet, dry) - 1e-6f && heard <= std::max(wet, dry) + 1e-6f;
+            }
+        }
     CHECK(same);
+    CHECK(between);
+}
+
+TEST_CASE("switching bypass on a low note doesn't click") {
+    for (const int channels : {1, 2})
+        for (const bool turnedDown : {false, true}) {
+            CAPTURE(channels);
+            CAPTURE(turnedDown);
+            OsLimiterProcessor processor;
+            set(processor, "input_gain", 6.f);
+            set(processor, "output_gain", turnedDown ? -6.f : 0.f);
+            processor.prepareToPlay(48000, kBypassBlock);
+            // 55 Hz, switched every 41 blocks, which is another place in the wave each time
+            juce::AudioBuffer<float> audio(channels, 41 * 20 * kBypassBlock);
+            for (int ch = 0; ch < channels; ++ch)
+                for (int i = 0; i < audio.getNumSamples(); ++i)
+                    audio.setSample(ch, i, 0.5f * std::sin(static_cast<float>(i) * 55 * 6.2831853f / 48000));
+            juce::MidiBuffer midi;
+            for (int start = 0; start < audio.getNumSamples(); start += kBypassBlock) {
+                juce::AudioBuffer<float> block(audio.getArrayOfWritePointers(), channels, start, kBypassBlock);
+                if (start / kBypassBlock / 41 % 2 == 1)
+                    processor.processBlockBypassed(block, midi);
+                else
+                    processor.processBlock(block, midi);
+            }
+            float largestStep = 0;
+            for (int ch = 0; ch < channels; ++ch)
+                for (int i = 4800; i < audio.getNumSamples(); ++i)
+                    largestStep = std::max(largestStep, std::abs(audio.getSample(ch, i) - audio.getSample(ch, i - 1)));
+            MESSAGE("largest step between two samples: " << largestStep);
+            CHECK(largestStep < 0.012f);  // the limited note itself moves by up to about 0.007
+        }
 }
 
 // ---- window size ----

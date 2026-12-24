@@ -101,6 +101,8 @@ void ParticleBusProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     engine_.prepare(sampleRate, samplesPerBlock, settings());
     bypassDelay_.prepare(engine_.latency());
     unheard_.setSize(2, std::max(1, samplesPerBlock));
+    bypassFade_.prepare(sampleRate);
+    bypassedStart_.setSize(2, bypassFade_.length());
     setLatencySamples(engine_.latency());
     loudness_.prepare(sampleRate);
     truePeak_.prepare(sampleRate);
@@ -116,12 +118,24 @@ void ParticleBusProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     const int frames = buffer.getNumSamples();
     float* left = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : left;
+    bypassFade_.setBypassed(false);
+    const int fading = std::min(frames, bypassFade_.remaining());
     for (int i = 0; i < frames; ++i) {
         double keptLeft = static_cast<double>(left[i]);
         double keptRight = static_cast<double>(right[i]);
-        bypassDelay_.process(keptLeft, keptRight);  // only stores: bypass starts from this audio
+        bypassDelay_.process(keptLeft, keptRight);  // bypass starts from this audio
+        if (i < fading) {
+            bypassedStart_.setSample(0, i, static_cast<float>(keptLeft));
+            bypassedStart_.setSample(1, i, static_cast<float>(keptRight));
+        }
     }
     engine_.process(left, right, frames);
+    for (int i = 0; i < fading; ++i) {
+        const double share = bypassFade_.next();
+        const float processedLeft = left[i], processedRight = right[i];
+        left[i] = BypassFade::blend(processedLeft, bypassedStart_.getSample(0, i), share);
+        right[i] = BypassFade::blend(processedRight, bypassedStart_.getSample(1, i), share);
+    }
 
     meters.inputDb.raise(engine_.inputPeakDb());
     for (int band = 0; band < pbus::kBands; ++band)
@@ -136,12 +150,13 @@ void ParticleBusProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
 }
 
 // Returns the input as late as the host was told. The engine keeps running unheard: when bypass ends, it carries on from
-// this audio, not from what it held when bypass began.
+// this audio, not from what it held when bypass began. Switching fades between the two.
 void ParticleBusProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
     if (buffer.getNumChannels() == 0)
         return;
     applyChangedSettings();
+    bypassFade_.setBypassed(true);
     const bool stereo = buffer.getNumChannels() > 1;
     for (int start = 0; start < buffer.getNumSamples(); start += unheard_.getNumSamples()) {
         const int frames = std::min(unheard_.getNumSamples(), buffer.getNumSamples() - start);
@@ -150,12 +165,18 @@ void ParticleBusProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer
         unheard_.copyFrom(0, 0, left, frames);
         unheard_.copyFrom(1, 0, right, frames);
         engine_.process(unheard_.getWritePointer(0), unheard_.getWritePointer(1), frames);
+        const int fading = std::min(frames, bypassFade_.remaining());
         for (int i = 0; i < frames; ++i) {
             double delayedLeft = static_cast<double>(left[i]);
             double delayedRight = static_cast<double>(right[i]);
             bypassDelay_.process(delayedLeft, delayedRight);
             left[i] = static_cast<float>(delayedLeft);
             right[i] = static_cast<float>(delayedRight);
+            if (i < fading) {
+                const double share = bypassFade_.next();
+                left[i] = BypassFade::blend(unheard_.getSample(0, i), static_cast<float>(delayedLeft), share);
+                right[i] = BypassFade::blend(unheard_.getSample(1, i), static_cast<float>(delayedRight), share);
+            }
         }
     }
     engine_.resetMeters();

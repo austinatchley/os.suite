@@ -9,6 +9,7 @@
 #include "osl/Limiter.h"
 #include "osl/Meters.h"
 #include "BypassDelay.h"
+#include "audio/BypassFade.h"
 #include "OutputStage.h"
 #include "Presets.h"
 #include "ui/ABCompare.h"
@@ -96,6 +97,7 @@ private:
     void limit(float* left, float* right, int frames);
     void meterInput(const juce::AudioBuffer<float>&);
     void meterLimiter(const float* left, const float* right, int frames);
+    void setOutputTargets();
     void applyOutputStage(float* left, float* right, int frames);
 
     std::unique_ptr<osl::Limiter> active_;         // owned by audio thread while playing
@@ -106,6 +108,8 @@ private:
     OutputStage outputStage_;
     BypassDelay bypassDelay_;
     juce::AudioBuffer<float> unheard_;  // what the limiter makes while bypassed
+    BypassFade bypassFade_;
+    juce::AudioBuffer<float> bypassedStart_;  // the input, delayed, while it fades out
     osl::Dither dither_;
     osl::LoudnessMeter loudness_;
     osl::TruePeakMeter truePeak_;
