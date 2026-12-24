@@ -87,7 +87,7 @@ jobs:
 
   macos:
     # The only place that checks the AU, Apple's compiler and the macOS signatures.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
