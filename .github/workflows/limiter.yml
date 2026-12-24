@@ -94,6 +94,7 @@ jobs:
           Copy-Item plugin/build/OsLimiter_artefacts/Release/Standalone/os-limiter.exe dist/
           Copy-Item plugin/build/osl_host_render_artefacts/Release/osl_host_render.exe dist/
           Copy-Item plugin/build/osl_shootout_artefacts/Release/osl_shootout.exe dist/
+          Copy-Item ../LICENSE, ../THIRD_PARTY.md, ../shared/fonts/*-OFL.txt dist/
       - uses: actions/upload-artifact@v4
         with:
           name: os-limiter-windows
@@ -144,6 +145,7 @@ jobs:
           for bundle in VST3/os-limiter.vst3 AU/os-limiter.component Standalone/os-limiter.app; do
             ditto "plugin/build/OsLimiter_artefacts/Release/$bundle" "dist/os-limiter/$(basename "$bundle")"
           done
+          cp ../LICENSE ../THIRD_PARTY.md ../shared/fonts/*-OFL.txt dist/os-limiter/
           ditto -c -k --keepParent dist/os-limiter os-limiter-macos.zip
       - uses: actions/upload-artifact@v4
         with:

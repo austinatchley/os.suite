@@ -19,3 +19,10 @@ when something in its folder or in `shared` changes, and os.particle-bus also wh
 The plugins used to live in [os.limiter](https://github.com/austinatchley/os.limiter) and
 [os.particle-bus](https://github.com/austinatchley/os.particle-bus). Their commits came along, and older issues and pull
 requests are still there.
+
+## Licence
+
+Copyright (C) 2026 Austin Atchley. Everything here, including the pictures and the audio, is under the
+[GNU Affero General Public License, version 3](LICENSE), except the [work by others](THIRD_PARTY.md). You can use, change
+and share it. If you share a build or a changed version, or let people use a changed version over a network, you must
+offer its source under the same licence. There is no warranty.
