@@ -76,31 +76,45 @@ inline void forgetPictures(juce::Component& component) {
 }
 
 constexpr int kSoftEdge = 24;  // soft edges round differently
+// At 125 % Windows moves letters by up to a pixel between a kept picture and the window, and not the same on every run
+#if JUCE_WINDOWS
+constexpr int kReach = 1;
+#else
+constexpr int kReach = 0;
+#endif
 
 // How two pictures of the same size differ, in steps of 255
 struct Difference {
     int largest = 0;
     int pixels = 0;             // that differ by more than the limit
-    int of = 0;                 // all pixels
     juce::Rectangle<int> area;  // around those
-
-    // Windows places a few letters differently at 125 %, by part of a pixel
-    bool looksTheSame() const { return pixels < of / 1000; }
     juce::String text() const {
         return "at most " + juce::String(largest) + " of 255; " + juce::String(pixels) +
                " pixels over the limit, within " + area.toString();
     }
 };
-inline Difference compare(const juce::Image& a, const juce::Image& b, int limit) {
+// With a reach, a pixel may be anything between the darkest and the brightest of the other picture's pixels around it.
+inline Difference compare(const juce::Image& a, const juce::Image& b, int limit, int reach = 0) {
     const juce::Image::BitmapData left(a, juce::Image::BitmapData::readOnly),
         right(b, juce::Image::BitmapData::readOnly);
     Difference found;
-    found.of = a.getWidth() * a.getHeight();
     for (int y = 0; y < a.getHeight(); ++y)
         for (int x = 0; x < a.getWidth(); ++x) {
-            const auto p = left.getPixelColour(x, y), q = right.getPixelColour(x, y);
-            const int here = juce::jmax(std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()),
-                                        std::abs(p.getBlue() - q.getBlue()));
+            const auto p = left.getPixelColour(x, y);
+            int low[3] = {255, 255, 255}, high[3] = {0, 0, 0};
+            for (int v = juce::jmax(0, y - reach); v <= juce::jmin(b.getHeight() - 1, y + reach); ++v)
+                for (int u = juce::jmax(0, x - reach); u <= juce::jmin(b.getWidth() - 1, x + reach); ++u) {
+                    const auto q = right.getPixelColour(u, v);
+                    const int parts[3] = {q.getRed(), q.getGreen(), q.getBlue()};
+                    for (int i = 0; i < 3; ++i) {
+                        low[i] = juce::jmin(low[i], parts[i]);
+                        high[i] = juce::jmax(high[i], parts[i]);
+                    }
+                }
+            const int own[3] = {p.getRed(), p.getGreen(), p.getBlue()};
+            int here = 0;
+            for (int i = 0; i < 3; ++i)
+                here = juce::jmax(here, low[i] - own[i], own[i] - high[i]);
             found.largest = juce::jmax(found.largest, here);
             if (here > limit) {
                 ++found.pixels;
