@@ -12,6 +12,7 @@
 #include "OutputStage.h"
 #include "Presets.h"
 #include "ui/ABCompare.h"
+#include "ui/WindowScale.h"
 
 // Engine swap: structural changes (component types) build a fresh, fully prepared osl::Limiter on
 // the message thread and hand it to the audio thread through an atomic pointer. The audio thread
@@ -55,6 +56,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     PresetManager presets{apvts};
     ABCompare ab{apvts};
+    ui::WindowScale windowScale;
 
     // Meter feed: audio thread folds peaks in (max-hold), the editor takes and resets them, so no
     // transient is lost between UI frames regardless of block size.

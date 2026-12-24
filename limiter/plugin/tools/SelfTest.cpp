@@ -1,8 +1,10 @@
 // osl_plugin_selftest: presets, A/B compare, state round-trips, the Output stage and bypass on the real processor.
+#include "../Source/PluginEditor.h"
+#include "../Source/PluginProcessor.h"
+
+// After the plugin: on Windows, doctest brings in windows.h, whose Rectangle clashes with JUCE's
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest/doctest.h>
-
-#include "../Source/PluginProcessor.h"
 
 namespace {
 
@@ -407,6 +409,59 @@ TEST_CASE("switching bypass on and off plays no old audio") {
             if (i < kOn * kBypassBlock || i >= kOff * kBypassBlock)
                 same = same && output.getSample(ch, i) == limited.getSample(ch, i);
     CHECK(same);
+}
+
+// ---- window size ----
+
+namespace {
+int widthOfNewWindow(OsLimiterProcessor& processor) {
+    return std::unique_ptr<juce::AudioProcessorEditor>(processor.createEditorIfNeeded())->getWidth();
+}
+}  // namespace
+
+TEST_CASE("the window size is saved with the session") {
+    OsLimiterProcessor saved;
+    const auto normal = saveState(saved);
+    {
+        const std::unique_ptr<juce::AudioProcessorEditor> editor(saved.createEditorIfNeeded());
+        editor->setSize(784, 416);
+        loadState(saved, normal);  // an open window keeps its size
+    }
+    OsLimiterProcessor loaded;
+    loadState(loaded, saveState(saved));
+    CHECK(widthOfNewWindow(loaded) == 784);
+    CHECK_FALSE(loaded.apvts.copyState().hasProperty("window_scale"));
+
+    loadState(loaded, stateFrom(loaded.apvts.copyState()));  // an older session has no size
+    CHECK(loaded.windowScale.get() == 1.f);
+
+    auto damaged = loaded.apvts.copyState();
+    for (const char* scale : {"nan", "inf", "-3", "1e9", "big"}) {
+        damaged.setProperty("window_scale", scale, nullptr);
+        loadState(loaded, stateFrom(damaged));
+        CAPTURE(scale);
+        CHECK(loaded.windowScale.get() >= ui::WindowScale::kSmallest);
+        CHECK(loaded.windowScale.get() <= ui::WindowScale::kLargest);
+    }
+}
+
+TEST_CASE("a window that doesn't fit the screen is reduced, but the size it had is kept") {
+    using ui::WindowScale;
+    const juce::Rectangle<int> laptop(0, 25, 1440, 875), large(0, 25, 2560, 1415);
+    CHECK(WindowScale::fitted(1.f, 980, 520, laptop) == 1.f);
+    CHECK(WindowScale::fitted(2.f, 980, 520, laptop) * 980 <= 1440);
+    CHECK(WindowScale::fitted(2.f, 980, 520, large) == 2.f);
+    CHECK(WindowScale::fitted(2.f, 520, 980, laptop) * 980 <= 875);
+    CHECK(WindowScale::fitted(1.f, 980, 520, {0, 0, 640, 480}) == WindowScale::kSmallest);
+
+    OsLimiterProcessor processor;
+    processor.windowScale.set(2.f);
+    const std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditorIfNeeded());
+    CHECK(processor.windowScale.get() == 2.f);
+    editor->setSize(editor->getWidth() - 1, editor->getHeight());  // as DAWs do, to keep the shape in whole pixels
+    CHECK(processor.windowScale.get() == 2.f);
+    editor->setSize(1225, 650);  // a real change
+    CHECK(processor.windowScale.get() == doctest::Approx(1.25f));
 }
 
 int main(int argc, char** argv) {

@@ -313,12 +313,13 @@ void OsLimiterProcessor::applyOutputStage(float* left, float* right, int frames)
 
 // ---- state ----
 
-// State = the parameter tree, plus the preset name and both A/B slots as extra children. Older
+// State = the parameter tree, plus the preset name, the window size and both A/B slots. Older
 // states (the bare parameter tree) load unchanged.
 void OsLimiterProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto live = apvts.copyState();
     auto root = live.createCopy();
     root.setProperty("preset", presets.isModified() ? juce::String() : presets.currentName(), nullptr);
+    windowScale.save(root);
     root.appendChild(ab.toTree(live), nullptr);
     if (auto xml = root.createXml())
         copyXmlToBinary(*xml, dest);
@@ -335,6 +336,8 @@ void OsLimiterProcessor::setStateInformation(const void* data, int size) {
             }
             auto name = root.getProperty("preset").toString();
             root.removeProperty("preset", nullptr);
+            if (getActiveEditor() == nullptr)  // an open window keeps its size
+                windowScale.load(root);
             apvts.replaceState(root);
             presets.setCurrentByName(name);
         }

@@ -54,6 +54,8 @@ To listen:
    **A** and **B** hold two complete settings to compare. Both are saved with the project.
 6. Switch the matching **off** and export as **32-bit float**. Peaks above 0 dBFS then survive.
 
+The window scales from 75 to 200 %, and its size is saved with the project.
+
 The knobs, keys, metal, colours and fonts are shared with os.limiter: see [`shared`](../shared).
 
 ## The command-line renderer

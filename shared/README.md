@@ -2,7 +2,7 @@
 
 | Folder | What it is |
 |---|---|
-| `ui` | The theme, knobs, keys, displays, meters, the metal plate with its sections and name, and the A/B compare |
+| `ui` | The theme, knobs, keys, displays, meters, the metal plate with its sections and name, the A/B compare, and the saved window size |
 | `fonts` | Inter and JetBrains Mono (SIL Open Font License) |
 | `panel` | Pictures of the knobs, keys and metal, made by `art` |
 | `art` | The 3D models and the scripts that turn them into `panel` |
