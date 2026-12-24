@@ -194,6 +194,8 @@ void OsLimiterEditor::Body::paintFooter(juce::Graphics& g) {
 
 // Latency changes with the Detector and TP stage switches, so it is shown, not a fixed claim.
 void OsLimiterEditor::Body::paintChips(juce::Graphics& g) {
+    if (!g.clipRegionIntersects(footer))
+        return;
     using namespace juce;
     const double fs = proc.sampleRate();
     const StringArray chips{"LATENCY " + String(proc.getLatencySamples() * 1000.0 / fs, 2) + " ms",

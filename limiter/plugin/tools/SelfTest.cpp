@@ -1,6 +1,7 @@
 // osl_plugin_selftest: presets, A/B compare, state round-trips, the Output stage and bypass on the real processor.
 #include "../Source/PluginEditor.h"
 #include "../Source/PluginProcessor.h"
+#include "tests/Drawing.h"
 
 // After the plugin: on Windows, doctest brings in windows.h, whose Rectangle clashes with JUCE's
 #define DOCTEST_CONFIG_IMPLEMENT
@@ -481,6 +482,73 @@ TEST_CASE("a window that doesn't fit the screen is reduced, but the size it had 
     CHECK(processor.windowScale.get() == 2.f);
     editor->setSize(1225, 650);  // a real change
     CHECK(processor.windowScale.get() == doctest::Approx(1.25f));
+}
+
+// ---- the window ----
+
+// One frame of the window, with a 90 Hz tone that swells and fades twice a second.
+struct WindowFixture {
+    OsLimiterProcessor processor;
+    std::unique_ptr<OsLimiterEditor> editor;
+    float level = 1;
+    int time = 0;
+
+    WindowFixture() {
+        processor.prepareToPlay(48000, kFrame);
+        editor = std::make_unique<OsLimiterEditor>(processor);
+    }
+    void operator()() {
+        juce::AudioBuffer<float> block(2, kFrame);
+        juce::MidiBuffer midi;
+        for (int i = 0; i < kFrame; ++i, ++time) {
+            const double seconds = time / 48000.0, turn = juce::MathConstants<double>::twoPi * seconds;
+            const auto sample = static_cast<float>(1.2 * level * std::abs(std::sin(turn)) * std::sin(90 * turn));
+            block.setSample(0, i, sample);
+            block.setSample(1, i, 0.7f * sample);
+        }
+        processor.processBlock(block, midi);
+        editor->tick();
+    }
+    static constexpr int kFrame = 800;
+};
+
+TEST_CASE("the window redraws nothing while nothing moves") {
+    WindowFixture window;
+    const auto music = drawing::measure(*window.editor, 120, [&] { window(); });
+    MESSAGE(music.msPerFrame << " ms per frame with a tone");
+    CHECK(music.redrawnFrames == 120);
+    window.level = 0;
+    for (int i = 0; i < 1200; ++i)  // until the meters have fallen and the history is empty
+        window();
+    const auto silence = drawing::measure(*window.editor, 120, [&] { window(); });
+    MESSAGE(silence.msPerFrame << " ms per frame in silence");
+    CHECK(silence.redrawnFrames == 0);
+}
+
+TEST_CASE("kept pictures of the window's parts look the same as new ones") {
+    for (const float scale : {1.f, 1.25f, 2.f}) {
+        CAPTURE(scale);
+        WindowFixture window;
+        auto& editor = *window.editor;
+        const auto picture = [&] {
+            return editor.createComponentSnapshot(editor.getLocalBounds(), true, scale);
+        };
+        for (int i = 0; i < 90; ++i) {
+            window();
+            if (i == 40)
+                set(window.processor, "character", 80);
+            picture();
+        }
+        const auto kept = picture();
+        drawing::repaintAll(editor);
+        const auto whole = picture();
+        const auto old = drawing::compare(kept, whole, drawing::kSoftEdge);
+        drawing::forgetPictures(editor);
+        const auto look = drawing::compare(whole, picture(), drawing::kLook, drawing::kReach);
+        MESSAGE(scale << "x: old content " << old.text().toStdString() << "; look " << look.text().toStdString());
+        CHECK(old.pixels == 0);
+        CHECK(look.pixels == 0);
+    }
 }
 
 int main(int argc, char** argv) {

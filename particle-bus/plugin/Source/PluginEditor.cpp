@@ -39,6 +39,8 @@ float levelShare(int band, float levelDb) {
 ParticleBusEditor::Body::Body(ParticleBusProcessor& owner)
     : processor(owner), abBar(owner.abCompare), amount(owner.parameters), tuning(owner.parameters) {
     auto& parameters = processor.parameters;
+    for (auto* text : {&inputText, &reductionText, &loudnessText, &footerText})  // first: behind everything else
+        addAndMakeVisible(text);
     for (int i = 0; i < static_cast<int>(presetKeys.size()); ++i) {
         auto& key = presetKeys[static_cast<size_t>(i)];
         key.setTooltip(i == 0
@@ -109,6 +111,7 @@ void ParticleBusEditor::Body::addKey(juce::TextButton& key, const char* id, cons
     attachments.push_back(
         std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processor.parameters, id, key));
     addAndMakeVisible(key);
+    ui::KeptPicture::of(key);
 }
 
 void ParticleBusEditor::Body::resized() {
@@ -172,29 +175,43 @@ void ParticleBusEditor::Body::resized() {
     loudnessWell = area.withTrimmedBottom(14);
 
     footer = {kMargin, kBottom + 12, kWidth - 2 * kMargin, 44};
+    inputText.setBounds(inputSection);
+    reductionText.setBounds(reductionSection);
+    loudnessText.setBounds(loudnessWell);
+    footerText.setBounds(footer);
     tuningKey.setBounds(footer.withTrimmedRight(12).removeFromRight(100).withSizeKeepingCentre(100, 30));
     tuning.setBounds(kMargin, kPanelHeight, kWidth - 2 * kMargin, view::TuningTable::kHeight);
 }
 
+ParticleBusEditor::Body::Text::Text(const Body& b, Draw d) : body(b), draw(d) {
+    setInterceptsMouseClicks(false, false);
+    ui::KeptPicture::of(*this);
+}
+void ParticleBusEditor::Body::Text::paint(juce::Graphics& g) {
+    g.setOrigin(-getPosition());
+    (body.*draw)(g);
+}
+
 // The knobs and meters repaint themselves. Of the panel, only text that changed is drawn again.
 void ParticleBusEditor::Body::repaintChangedText() {
-    const auto check = [this](size_t item, const juce::String& text, juce::Rectangle<int> area) {
-        if (shownText[item] == text)
+    const auto check = [](Text& item, const juce::String& text) {
+        if (item.shown == text)
             return;
-        shownText[item] = text;
-        repaint(area);
+        item.shown = text;
+        item.repaint();
     };
     const auto one = [](float number) {
         return juce::String(number, 1) + " ";
     };
-    check(0, one(inputPeakDb) + inputHint, inputSection);
+    check(inputText, one(inputPeakDb) + inputHint);
     juce::String reductions;
     for (size_t band = 0; band < reductionPeakDb.size(); ++band)
         reductions << one(reductionPeakDb[band]) << (reductionMeters[band]->onTarget() ? "on " : "");
-    check(1, reductions, reductionSection);
-    check(2, one(shortTermLufs) + one(integratedLufs) + one(truePeakMaxDb) + one(loudnessDifferenceDb),
-          loudnessWell.expanded(4));
-    check(3, guide + juce::String(processor.getLatencySamples()), footer);
+    check(reductionText, reductions);
+    const bool over = processor.settings().limiterOn > 0.5 && truePeakMaxDb > processor.settings().ceilingDb + 0.05;
+    check(loudnessText, one(shortTermLufs) + one(integratedLufs) + one(truePeakMaxDb) + one(loudnessDifferenceDb) +
+                            (over ? "over" : ""));
+    check(footerText, guide + juce::String(processor.getLatencySamples()));
 }
 
 void ParticleBusEditor::Body::mouseDown(const juce::MouseEvent& event) {
@@ -220,16 +237,14 @@ void ParticleBusEditor::Body::paintSurfaces(juce::Graphics& g) const {
 
 void ParticleBusEditor::Body::paint(juce::Graphics& g) {
     plate.draw(g, getLocalBounds(), [this](juce::Graphics& surface) { paintSurfaces(surface); });
+}
 
+void ParticleBusEditor::Body::paintInputTexts(juce::Graphics& g) const {
     auto hint = inside(inputSection).withTrimmedBottom(122).removeFromBottom(30).toFloat();
     ui::legend(g, inputHint, hint, inputOnTarget ? col::accent : col::gr, juce::Justification::centred, 10.5f);
     g.setFont(ui::mono(12, true));
     g.setColour(col::text);
     g.drawText(ui::fmtDb(inputPeakDb) + " dB", inside(inputSection).removeFromTop(16), juce::Justification::centred);
-
-    paintReductionTexts(g);
-    paintLoudness(g);
-    paintFooter(g);
 }
 
 void ParticleBusEditor::Body::paintReductionTexts(juce::Graphics& g) const {

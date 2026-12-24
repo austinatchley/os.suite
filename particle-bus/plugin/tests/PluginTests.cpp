@@ -8,6 +8,7 @@
 
 #include "../Source/PluginEditor.h"
 #include "osl/offline/AudioFile.h"
+#include "tests/Drawing.h"
 
 namespace {
 
@@ -408,6 +409,73 @@ void testSand() {
     check(turned < 0.5, "the sand follows the knob in silence too");
 }
 
+// The window with a 90 Hz tone that swells and fades twice a second
+struct Window {
+    ParticleBusProcessor processor;
+    std::unique_ptr<ParticleBusEditor> editor;
+    float level = 0.5f;
+    int time = 0;
+
+    Window() {
+        processor.prepareToPlay(kSampleRate, kFrame);
+        editor = std::make_unique<ParticleBusEditor>(processor);
+    }
+    void nextFrame() {
+        juce::AudioBuffer<float> block(2, kFrame);
+        juce::MidiBuffer midi;
+        for (int i = 0; i < kFrame; ++i, ++time) {
+            const double turn = juce::MathConstants<double>::twoPi * time / kSampleRate;
+            const auto sample = static_cast<float>(level * std::abs(std::sin(turn)) * std::sin(90 * turn));
+            block.setSample(0, i, sample);
+            block.setSample(1, i, 0.7f * sample);
+        }
+        processor.processBlock(block, midi);
+        editor->refresh();
+    }
+    static constexpr int kFrame = 1600;
+};
+
+void testStillWindow() {
+    Window window;
+    const auto next = [&] {
+        window.nextFrame();
+    };
+    const auto music = drawing::measure(*window.editor, 90, next);
+    window.level = 0;
+    for (int i = 0; i < 700; ++i)  // until the meters have fallen and the charts are empty
+        window.nextFrame();
+    const auto silence = drawing::measure(*window.editor, 90, next);
+    std::printf("      %.2f ms per frame with a tone, %.2f in silence\n", music.msPerFrame, silence.msPerFrame);
+    check(music.redrawnFrames == 90, "the window moves with the music");
+    check(silence.redrawnFrames == 0, "the window redraws nothing while nothing moves");
+}
+
+void testKeptPictures() {
+    for (const float scale : {1.0f, 1.25f, 2.0f}) {
+        Window window;
+        auto& editor = *window.editor;
+        const auto picture = [&] {
+            return editor.createComponentSnapshot(editor.getLocalBounds(), true, scale);
+        };
+        for (int i = 0; i < 60; ++i) {
+            window.nextFrame();
+            if (i == 30)
+                set(window.processor, "limiter", 1);
+            picture();
+        }
+        const auto kept = picture();
+        drawing::repaintAll(editor);
+        const auto whole = picture();
+        const auto old = drawing::compare(kept, whole, drawing::kSoftEdge);
+        drawing::forgetPictures(editor);
+        const auto look = drawing::compare(whole, picture(), drawing::kLook, drawing::kReach);
+        std::printf("      %.2fx: old content %s\n", static_cast<double>(scale), old.text().toRawUTF8());
+        std::printf("      %.2fx: look %s\n", static_cast<double>(scale), look.text().toRawUTF8());
+        check(old.pixels == 0, "kept pictures are up to date");
+        check(look.pixels == 0, "kept pictures of the window's parts look the same as new ones");
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -422,6 +490,8 @@ int main(int argc, char** argv) {
     testLatencyAndBypass();
     testSecondPrepare();
     testSwitchingBypass();
+    testStillWindow();
+    testKeptPictures();
     if (argc > 1)
         for (int preset = 0; preset < 2; ++preset)
             drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]), preset,

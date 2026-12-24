@@ -2,6 +2,7 @@
 #pragma once
 #include <array>
 #include <functional>
+#include <tuple>
 
 #include "ui/Widgets.h"
 
@@ -25,10 +26,16 @@ public:
         setTooltip(
             "Loudness (ITU-R BS.1770-4, measured at the output) and engine telemetry.\n"
             "Click: cycle the main readout.  Double-click: reset Integrated and True-peak max.");
+        KeptPicture::of(*this);
     }
+    // Only the fields whose text changes are drawn again.
     void set(const Readings& r) {
+        const auto before = fields();
         rd = r;
-        repaint();
+        const auto after = fields();
+        for (size_t i = 0; i < after.size(); ++i)
+            if (after[i].text != before[i].text || after[i].colour != before[i].colour)
+                repaint(after[i].area.getSmallestIntegerContainer());
     }
 
     void mouseUp(const juce::MouseEvent& e) override {
@@ -45,21 +52,17 @@ public:
 
     void paint(juce::Graphics& g) override {
         using namespace juce;
-        auto r = getLocalBounds().toFloat();
-        auto glass = r.reduced(3.f);
+        const auto glass = this->glass();
         drawDisplay(g, glass);
+        const auto shown = fields();
         // faint pixel grid of a backlit display
         g.setColour(col::accent.withAlpha(0.025f));
         for (float y = glass.getY() + 2; y < glass.getBottom(); y += 3)
             g.drawHorizontalLine((int)y, glass.getX() + 4, glass.getRight() - 4);
 
-        auto in = glass.reduced(14.f, 10.f);
-        auto tele = in.removeFromBottom(16.f);
-        in.removeFromBottom(6.f);
-        auto right = in.removeFromRight(in.getWidth() * 0.47f);
-
         static const char* names[] = {"SHORT-TERM", "MOMENTARY", "INTEGRATED"};
-        float main = mode == 0 ? rd.lufsS : mode == 1 ? rd.lufsM : rd.lufsI;
+        auto in = shown[0].area;
+        const auto right = shown[1].area.getUnion(shown[4].area), tele = shown[5].area.getUnion(shown[8].area);
         auto lab = in.removeFromTop(14.f);
         g.setColour(col::accent.withAlpha(0.65f));
         g.setFont(sans(10.f, true).withExtraKerningFactor(0.15f));
@@ -69,7 +72,7 @@ public:
             g.fillEllipse(lab.getRight() - 38 + i * 9.f, lab.getCentreY() - 2, 4, 4);
         }
         auto big = in.withTrimmedRight(4);
-        glow(g, fmtLufs(main), big.withTrimmedBottom(10), mono(46.f, true), Justification::centredLeft);
+        glow(g, shown[0].text, big.withTrimmedBottom(10), mono(46.f, true), Justification::centredLeft);
         g.setColour(col::accent.withAlpha(0.6f));
         g.setFont(sans(12.f, true));
         g.drawText("LUFS", big.removeFromBottom(16), Justification::bottomLeft);
@@ -77,46 +80,43 @@ public:
         // right column: secondary readouts
         g.setColour(col::accentDim);
         g.drawVerticalLine((int)right.getX() - 8, right.getY() + 2, right.getBottom() - 2);
-        float rowH = right.getHeight() / 4.f;
-        auto row = [&](const char* k, const String& v, const char* u, Colour c) {
-            auto rr = right.removeFromTop(rowH);
+        auto row = [&](const char* k, const Field& field, const char* u) {
+            auto rr = field.area;
+            const auto c = field.colour;
             g.setColour(col::accent.withAlpha(0.55f));
             g.setFont(sans(9.5f, true).withExtraKerningFactor(0.12f));
             g.drawText(k, rr.removeFromLeft(rr.getWidth() * 0.42f), Justification::centredLeft);
             auto ur = rr.removeFromRight(36);
             g.setColour(c);
             g.setFont(mono(17.f, true));
-            g.drawText(v, rr, Justification::centredRight);
+            g.drawText(field.text, rr, Justification::centredRight);
             g.setColour(c.withAlpha(0.55f));
             g.setFont(sans(9.5f));
             g.drawText(u, ur.withTrimmedLeft(4), Justification::centredLeft);
         };
-        int other1 = mode == 0 ? 1 : 0, other2 = mode == 2 ? 1 : 2;
-        float lv[] = {rd.lufsS, rd.lufsM, rd.lufsI};
         static const char* shortNames[] = {"SHORT", "MOMENT.", "INTEGR."};
-        row(shortNames[other1], fmtLufs(lv[other1]), "LUFS", col::accent);
-        row(shortNames[other2], fmtLufs(lv[other2]), "LUFS", col::accent);
-        row("TP MAX", fmtDb(rd.outTpMax, 2), "dBTP", rd.overCeiling ? col::over : col::accent);
-        row("GAIN RED.", String(rd.grPeak, 1), "dB", col::gr);
+        row(shortNames[others()[0]], shown[1], "LUFS");
+        row(shortNames[others()[1]], shown[2], "LUFS");
+        row("TP MAX", shown[3], "dBTP");
+        row("GAIN RED.", shown[4], "dB");
 
         // telemetry strip: the engine's live internal state
         g.setColour(col::accentDim);
         g.drawHorizontalLine((int)tele.getY() - 4, tele.getX(), tele.getRight());
-        auto chip = [&](const String& k, const String& v, float w) {
-            auto c = tele.removeFromLeft(w);
+        auto chip = [&](const String& k, const Field& field) {
+            auto c = field.area;
             g.setFont(sans(9.5f, true).withExtraKerningFactor(0.1f));
             g.setColour(col::accent.withAlpha(0.5f));
             float kw = GlyphArrangement::getStringWidth(g.getCurrentFont(), k) + 6;
             g.drawText(k, c.removeFromLeft(kw), Justification::centredLeft);
             g.setFont(mono(11.5f));
             g.setColour(col::accent.withAlpha(0.9f));
-            g.drawText(v, c, Justification::centredLeft);
+            g.drawText(field.text, c, Justification::centredLeft);
         };
-        float cw = tele.getWidth() / 4.f;
-        chip("HOLD", rd.windowMs > 0 ? String(rd.windowMs, 1) + " ms" : String("off"), cw);
-        chip("LINK", String(roundToInt(rd.lambda * 100)) + " %", cw);
-        chip("CORR", (rd.corr >= 0 ? "+" : "") + String(rd.corr, 2), cw);
-        chip("TP", rd.tpGrNow > 0.01f ? String("-") + String(rd.tpGrNow, 2) : String("idle"), cw);
+        chip("HOLD", shown[5]);
+        chip("LINK", shown[6]);
+        chip("CORR", shown[7]);
+        chip("TP", shown[8]);
 
         // glass reflection
         ColourGradient refl(Colours::white.withAlpha(0.045f), glass.getX(), glass.getY(), Colours::transparentWhite,
@@ -126,6 +126,41 @@ public:
     }
 
 private:
+    struct Field {
+        juce::String text;
+        juce::Rectangle<float> area;
+        juce::Colour colour = col::accent;
+    };
+    juce::Rectangle<float> glass() const { return getLocalBounds().toFloat().reduced(3.f); }
+    // The two loudness readings that aren't the main one
+    std::array<int, 2> others() const { return {mode == 0 ? 1 : 0, mode == 2 ? 1 : 2}; }
+
+    // The main reading, the four rows beside it, and the four of the strip below
+    std::array<Field, 9> fields() const {
+        using juce::String;
+        auto in = glass().reduced(14.f, 10.f);
+        auto strip = in.removeFromBottom(16.f);
+        in.removeFromBottom(6.f);
+        auto rows = in.removeFromRight(in.getWidth() * 0.47f);
+        const float height = rows.getHeight() / 4.f, width = strip.getWidth() / 4.f;
+        const auto row = [&](const String& text, juce::Colour colour = col::accent) {
+            return Field{text, rows.removeFromTop(height), colour};
+        };
+        const auto chip = [&](const String& text) {
+            return Field{text, strip.removeFromLeft(width)};
+        };
+        const float loudness[] = {rd.lufsS, rd.lufsM, rd.lufsI};
+        return {Field{fmtLufs(loudness[mode]), in},
+                row(fmtLufs(loudness[others()[0]])),
+                row(fmtLufs(loudness[others()[1]])),
+                row(fmtDb(rd.outTpMax, 2), rd.overCeiling ? col::over : col::accent),
+                row(String(rd.grPeak, 1), col::gr),
+                chip(rd.windowMs > 0 ? String(rd.windowMs, 1) + " ms" : String("off")),
+                chip(String(juce::roundToInt(rd.lambda * 100)) + " %"),
+                chip((rd.corr >= 0 ? "+" : "") + String(rd.corr, 2)),
+                chip(rd.tpGrNow > 0.01f ? "-" + String(rd.tpGrNow, 2) : String("idle"))};
+    }
+
     static void glow(juce::Graphics& g, const juce::String& s, juce::Rectangle<float> r, juce::Font f,
                      juce::Justification j) {
         g.setFont(f);
@@ -148,39 +183,72 @@ public:
         setTooltip(
             "Last 8 s. Grey: output true-peak level (input as outline).  Amber, from the top: gain reduction "
             "of the zero-lookahead stage.  Coral: extra reduction applied by the true-peak stage.");
+        for (auto* part : std::initializer_list<juce::Component*>{&back, &curves, &front}) {
+            part->setInterceptsMouseClicks(false, false);
+            addAndMakeVisible(part);
+        }
+        KeptPicture::of(back);
+        KeptPicture::of(front);
+    }
+    void resized() override {
+        for (auto* part : getChildren())
+            part->setBounds(getLocalBounds());
     }
     void push(float inDb, float outDb, float gr, float tpGr, float ceiling, bool trimmed) {
-        buf[(size_t)pos] = {inDb, outDb, gr, tpGr};
+        const Col now{inDb, outDb, gr, tpGr};
+        same = now == buf[(size_t)((pos + N - 1) % N)] ? same + 1 : 0;
+        buf[(size_t)pos] = now;
         pos = (pos + 1) % N;
-        ceil = ceiling;
-        shifted = trimmed;
         filled = std::min(filled + 1, N);
-        repaint();
+        if (same <= N)  // a chart of one value looks the same as it scrolls
+            curves.repaint();
+        if (!juce::exactlyEqual(ceil, ceiling) || shifted != trimmed) {
+            ceil = ceiling;
+            shifted = trimmed;
+            front.repaint();
+        }
     }
-    void paint(juce::Graphics& g) override {
+
+private:
+    struct Col {
+        float in = -100, out = -100, gr = 0, tp = 0;
+        bool operator==(const Col& other) const {
+            return std::tie(in, out, gr, tp) == std::tie(other.in, other.out, other.gr, other.tp);
+        }
+    };
+    // Three sheets, so that only the curves are drawn again as they scroll
+    struct Sheet : juce::Component {
+        using Draw = void (History::*)(juce::Graphics&) const;
+        Sheet(const History& h, Draw d) : history(h), draw(d) {}
+        void paint(juce::Graphics& g) override { (history.*draw)(g); }
+        const History& history;
+        Draw draw;
+    };
+
+    juce::Rectangle<float> plotArea() const {
+        return getLocalBounds()
+            .toFloat()
+            .reduced(3.f)
+            .withTrimmedRight(28.f)
+            .withTrimmedLeft(6.f)
+            .withTrimmedBottom(14.f)
+            .withTrimmedTop(6.f);
+    }
+    float yLevel(float db) const {
+        const auto plot = plotArea();
+        return plot.getY() + plot.getHeight() * (1.f - juce::jlimit(0.f, 1.f, (db - kLevelLo) / -kLevelLo));
+    }
+
+    void paintBack(juce::Graphics& g) const {
         using namespace juce;
-        auto r = getLocalBounds().toFloat();
-        drawDisplay(g, r.reduced(3));
-        auto inner = r.reduced(3.f);
-        auto plot = inner.withTrimmedRight(28.f).withTrimmedLeft(6.f).withTrimmedBottom(14.f).withTrimmedTop(6.f);
-        float W = plot.getWidth(), H = plot.getHeight(), x0 = plot.getX(), y0 = plot.getY();
-        auto yLevel = [&](float db) {
-            return y0 + H * (1.f - jlimit(0.f, 1.f, (db - kLevelLo) / -kLevelLo));
-        };
-        auto yGr = [&](float db) {
-            return y0 + H * jlimit(0.f, 1.f, db / kGrRange);
-        };
-        auto colX = [&](int i) {
-            return x0 + W * (float)i / (N - 1);
-        };
-        auto at = [&](int i) -> const Col& {
-            return buf[(size_t)((pos + i) % N)];
-        };
+        drawDisplay(g, getLocalBounds().toFloat().reduced(3));
+        const auto plot = plotArea();
+        const float W = plot.getWidth(), H = plot.getHeight(), x0 = plot.getX(), y0 = plot.getY();
 
         // grid: GR scale on the right, time every 2 s along the bottom
         g.setFont(mono(9.f));
         for (int d = 3; d <= 12; d += 3) {
-            float y = yGr((float)d);
+            const float y = y0 + H * (float)d / kGrRange;
             g.setColour(Colours::white.withAlpha(0.04f));
             g.drawHorizontalLine((int)y, x0, plot.getRight());
             g.setColour(col::dim.withAlpha(0.8f));
@@ -197,7 +265,21 @@ public:
             g.setColour(col::faint.brighter(0.2f));
             g.drawText("-" + String(s) + " s", Rectangle<float>(x - 20, y0 + H + 2, 40, 11), Justification::centred);
         }
+    }
 
+    void paintCurves(juce::Graphics& g) const {
+        using namespace juce;
+        const auto plot = plotArea();
+        const float W = plot.getWidth(), H = plot.getHeight(), x0 = plot.getX(), y0 = plot.getY();
+        auto yGr = [&](float db) {
+            return y0 + H * jlimit(0.f, 1.f, db / kGrRange);
+        };
+        auto colX = [&](int i) {
+            return x0 + W * (float)i / (N - 1);
+        };
+        auto at = [&](int i) -> const Col& {
+            return buf[(size_t)((pos + i) % N)];
+        };
         const int first = N - filled;  // oldest column that holds data
         if (filled >= 2) {
             Path out, inl, gr, tp, grLine;
@@ -247,8 +329,13 @@ public:
             g.setColour(col::gr);
             g.strokePath(grLine, PathStrokeType(1.4f, PathStrokeType::curved, PathStrokeType::rounded));
         }
+    }
 
-        // ceiling reference with its label in a pill at the right end
+    // The ceiling, with its label in a pill at the right end
+    void paintFront(juce::Graphics& g) const {
+        using namespace juce;
+        const auto plot = plotArea();
+        const float x0 = plot.getX();
         float yc = yLevel(ceil);
         Path dash, line;
         float dl[] = {3.f, 3.f};
@@ -267,12 +354,9 @@ public:
         g.drawText(txt, pill, Justification::centred);
     }
 
-private:
-    struct Col {
-        float in = -100, out = -100, gr = 0, tp = 0;
-    };
+    Sheet back{*this, &History::paintBack}, curves{*this, &History::paintCurves}, front{*this, &History::paintFront};
     std::array<Col, N> buf{};
-    int pos = 0, filled = 0;
+    int pos = 0, filled = 0, same = 0;
     float ceil = -0.6f;
     bool shifted = false;
 };
@@ -284,6 +368,7 @@ public:
         setTooltip(
             "Gain response, computed by running the current engine on a 55 Hz burst 3 dB over the ceiling. "
             "Short hold: gain ripples inside each bass cycle (distortion). Long hold: one smooth movement.");
+        KeptPicture::of(*this);
     }
     void setData(std::vector<float> wave, std::vector<float> grDb, float msTotal) {
         x = std::move(wave);

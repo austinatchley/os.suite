@@ -29,7 +29,18 @@ private:
         void paint(juce::Graphics&) override;
         void resized() override;
 
+        // Text on the panel that changes with the readings
+        struct Text : juce::Component {
+            using Draw = void (Body::*)(juce::Graphics&) const;
+            Text(const Body&, Draw);
+            void paint(juce::Graphics&) override;
+            const Body& body;
+            const Draw draw;
+            juce::String shown;
+        };
+
         void repaintChangedText();
+        void paintInputTexts(juce::Graphics&) const;
         void paintSurfaces(juce::Graphics&) const;
         void paintLoudness(juce::Graphics&) const;
         void paintReductionTexts(juce::Graphics&) const;
@@ -66,7 +77,8 @@ private:
         juce::String inputHint, guide;
         ui::Plate plate;
         bool inputOnTarget = false;
-        std::array<juce::String, 4> shownText;
+        Text inputText{*this, &Body::paintInputTexts}, reductionText{*this, &Body::paintReductionTexts},
+            loudnessText{*this, &Body::paintLoudness}, footerText{*this, &Body::paintFooter};
 
         std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> attachments;
 
