@@ -4,6 +4,7 @@
 #include <array>
 #include <functional>
 
+#include "KeptPicture.h"
 #include "Theme.h"
 
 namespace ui {
@@ -20,13 +21,21 @@ class Meter : public juce::Component, public juce::SettableTooltipClient {
 public:
     enum Kind { Level, Reduction };
     Meter(juce::String t, Kind k, float lo_, float hi_, juce::Colour c)
-        : lo(lo_), hi(hi_), title(std::move(t)), kind(k), colour(c) {}
+        : lo(lo_), hi(hi_), title(std::move(t)), kind(k), colour(c) {
+        KeptPicture::of(*this);
+    }
     void set(float v, float peak, float marker = 1e9f, bool isOver = false) {
+        const auto before = shown();
+        const auto textBefore = text();
+        const bool newColours = isOver != over || !juce::exactlyEqual(marker, mark);
         val = v;
         pk = peak;
         mark = marker;
         over = isOver;
-        repaint();
+        if (newColours || text() != textBefore)
+            repaint();
+        else if (shown() != before)
+            repaint(well().getSmallestIntegerContainer());
     }
     float lo, hi;
 
@@ -37,17 +46,13 @@ public:
         auto num = r.removeFromTop(16);
         g.setColour(over ? col::over : (kind == Reduction ? colour : col::text));
         g.setFont(mono(11.f, true));
-        g.drawText(kind == Reduction ? String(pk, 1) : fmtDb(pk, 1), num.withTrimmedLeft(6), Justification::centred);
-        r.removeFromTop(3);
-        auto well = r.removeFromRight(14.f).translated(-2.f, 0);
+        g.drawText(text(), num.withTrimmedLeft(6), Justification::centred);
+        const auto well = this->well();
         drawDisplay(g, well);
         auto bar = well.reduced(3.f);
-        int nseg = jmax(8, (int)(bar.getHeight() / 4.f));
+        const int nseg = segments();
         float sh = bar.getHeight() / nseg;
-        auto frac = [&](float v) {
-            return jlimit(0.f, 1.f, (v - lo) / (hi - lo));
-        };
-        float fv = frac(val), fp = frac(pk);
+        const auto [litSegments, peakSegment] = shown();
         for (int i = 0; i < nseg; ++i) {
             float t0 = (float)i / nseg, t1 = (float)(i + 1) / nseg;
             // Level fills bottom-up, Reduction fills top-down
@@ -55,8 +60,7 @@ public:
             auto seg = Rectangle<float>(bar.getX(), y + 0.6f, bar.getWidth(), sh - 1.2f);
             float dbAt = lo + (hi - lo) * (t0 + t1) * 0.5f;
             Colour c = colour;
-            bool lit = t1 <= fv + 0.5f / nseg;
-            bool peakSeg = fp > t0 && fp <= t1;
+            const bool lit = i < litSegments, peakSeg = i == peakSegment;
             // above the marker: lit red only for a real over, not while the bar falls after Output is lowered
             if (kind == Level && dbAt > mark)
                 c = over || !(lit || peakSeg) ? col::over : col::gr;
@@ -85,6 +89,19 @@ public:
     std::vector<float> ticks;
 
 private:
+    juce::Rectangle<float> well() const {
+        auto r = getLocalBounds().toFloat().withTrimmedBottom(14).withTrimmedTop(19);
+        return r.removeFromRight(14.f).translated(-2.f, 0);
+    }
+    float frac(float v) const { return juce::jlimit(0.f, 1.f, (v - lo) / (hi - lo)); }
+    int segments() const { return juce::jmax(8, (int)((well().getHeight() - 6.f) / 4.f)); }
+    // How many segments are lit, and which one marks the peak (-1: none)
+    std::pair<int, int> shown() const {
+        const float n = (float)segments();
+        return {(int)std::floor(frac(val) * n + 0.5f), (int)std::ceil(frac(pk) * n) - 1};
+    }
+    juce::String text() const { return kind == Reduction ? juce::String(pk, 1) : fmtDb(pk, 1); }
+
     juce::String title;
     Kind kind;
     juce::Colour colour;
@@ -103,6 +120,7 @@ public:
         slider.setMouseDragSensitivity(220);
         slider.setVelocityBasedMode(false);
         addAndMakeVisible(slider);
+        KeptPicture::of(*this);
     }
     void attach(juce::AudioProcessorValueTreeState& st, const juce::String& id, double resetTo, juce::String tip) {
         att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(st, id, slider);
@@ -149,6 +167,7 @@ public:
                 keys[i]->setToggleState(juce::roundToInt(v) == i, juce::dontSendNotification);
         });
         att->sendInitialUpdate();
+        KeptPicture::of(*this);
     }
     void resized() override {
         auto r = getLocalBounds();

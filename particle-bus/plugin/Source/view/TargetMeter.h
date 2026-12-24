@@ -1,7 +1,10 @@
 // Meters with a box that marks where the reading should land. The box lights up while the reading is inside.
 #pragma once
+#include <cmath>
+#include <utility>
 #include <vector>
 
+#include "ui/KeptPicture.h"
 #include "ui/Theme.h"
 
 namespace view {
@@ -11,18 +14,27 @@ public:
     enum class Shape { column, row };  // a level that rises, or a reduction that grows to the right
 
     TargetMeter(Shape shape, float lowest, float highest, juce::Colour colour)
-        : shape_(shape), lowest_(lowest), highest_(highest), colour_(colour) {}
+        : shape_(shape), lowest_(lowest), highest_(highest), colour_(colour) {
+        ui::KeptPicture::of(*this);
+    }
 
     std::vector<float> ticks;
 
     void set(float shown, float peak) {
+        const auto before = segments();
         shown_ = shown;
         peak_ = peak;
-        repaint();
+        if (std::exchange(paintedOnTarget_, onTarget()) != onTarget())
+            repaint();
+        else if (segments() != before)
+            repaint(trackArea().getSmallestIntegerContainer());
     }
     void setTarget(float low, float high) {
+        if (juce::exactlyEqual(low, targetLow_) && juce::exactlyEqual(high, targetHigh_))
+            return;
         targetLow_ = low;
         targetHigh_ = high;
+        repaint();
     }
     bool hasTarget() const { return targetHigh_ > targetLow_; }
     // A target from 0 counts as reached only once there is a signal: the owner says so.
@@ -58,21 +70,31 @@ private:
                 (to - from) * track.getHeight()};
     }
 
-    void paintSegments(juce::Graphics& g, juce::Rectangle<float> track) const {
+    int segmentCount() const {
+        const auto track = trackArea();
         const float length = shape_ == Shape::row ? track.getWidth() : track.getHeight();
-        const int count = juce::jmax(8, static_cast<int>(length / kSegment));
-        const float lit = share(shown_), peak = share(peak_);
+        return juce::jmax(8, static_cast<int>(length / kSegment));
+    }
+    // How many segments are lit, and which one marks the peak (-1: none)
+    std::pair<int, int> segments() const {
+        const auto count = static_cast<float>(segmentCount());
+        return {static_cast<int>(std::floor(share(shown_) * count + 0.5f)),
+                static_cast<int>(std::ceil(share(peak_) * count)) - 1};
+    }
+
+    void paintSegments(juce::Graphics& g, juce::Rectangle<float> track) const {
+        const int count = segmentCount();
+        const auto [lit, peak] = segments();
         for (int i = 0; i < count; ++i) {
             const float from = static_cast<float>(i) / static_cast<float>(count);
             const float to = static_cast<float>(i + 1) / static_cast<float>(count);
             const float middle = 0.5f * (from + to);
             const bool over = shape_ == Shape::column && lowest_ + middle * (highest_ - lowest_) > 0;
             const juce::Colour colour = over ? ui::col::over : colour_;
-            const bool isPeak = peak > from && peak <= to;
             // Lit segments brighten along the scale, so the bar reads as one gradient
-            g.setColour(middle <= lit ? colour.withMultipliedBrightness(0.62f + 0.38f * middle)
-                        : isPeak      ? colour.brighter(0.15f)
-                                      : colour.withAlpha(0.07f));
+            g.setColour(i < lit     ? colour.withMultipliedBrightness(0.62f + 0.38f * middle)
+                        : i == peak ? colour.brighter(0.15f)
+                                    : colour.withAlpha(0.07f));
             const auto segment = part(track, from, to);
             g.fillRoundedRectangle(shape_ == Shape::row ? segment.reduced(0.6f, 0) : segment.reduced(0, 0.6f), 0.8f);
         }
@@ -116,7 +138,7 @@ private:
     juce::Colour colour_;
     float shown_ = -200, peak_ = -200;
     float targetLow_ = 0, targetHigh_ = 0;
-    bool signal_ = false;
+    bool signal_ = false, paintedOnTarget_ = false;
 };
 
 }  // namespace view

@@ -1,0 +1,85 @@
+// For the plugins' tests: what a window redraws for each frame, how long that takes, and whether kept pictures of its
+// parts look the same as drawing them again.
+#pragma once
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <functional>
+
+namespace drawing {
+
+// Notes every area that asks to be drawn again. Lives as long as the window it is given to.
+class Watch : public juce::CachedComponentImage {
+public:
+    static Watch& on(juce::Component& window) {
+        auto* watch = new Watch(window);
+        window.setCachedComponentImage(watch);  // which now owns it
+        return *watch;
+    }
+    juce::Rectangle<int> take() { return std::exchange(area_, {}); }
+
+    void paint(juce::Graphics& g) override { window_.paintEntireComponent(g, false); }
+    bool invalidateAll() override { return invalidate(window_.getLocalBounds()); }
+    bool invalidate(const juce::Rectangle<int>& area) override {
+        area_ = area_.getUnion(area);
+        return true;
+    }
+    void releaseResources() override {}
+
+private:
+    explicit Watch(juce::Component& window) : window_(window) {}
+    juce::Component& window_;
+    juce::Rectangle<int> area_;
+};
+
+struct Cost {
+    double msPerFrame = 0;
+    int redrawnFrames = 0;
+};
+
+// Draws as macOS does: one rectangle around everything that changed, on a screen with two pixels per point.
+inline Cost measure(juce::Component& window, int frames, const std::function<void()>& nextFrame) {
+    window.setVisible(true);  // a hidden one never asks to be drawn
+    auto& watch = Watch::on(window);
+    juce::Image screen(juce::Image::RGB, 2 * window.getWidth(), 2 * window.getHeight(), true);
+    const auto draw = [&](juce::Rectangle<int> area) {
+        juce::Graphics g(screen);
+        g.addTransform(juce::AffineTransform::scale(2));
+        g.reduceClipRegion(area);
+        window.paintEntireComponent(g, false);
+    };
+    draw(window.getLocalBounds());
+    watch.take();
+    Cost cost;
+    for (int i = 0; i < frames; ++i) {
+        nextFrame();
+        const auto area = watch.take();
+        if (area.isEmpty())
+            continue;
+        const double start = juce::Time::getMillisecondCounterHiRes();
+        draw(area);
+        cost.msPerFrame += (juce::Time::getMillisecondCounterHiRes() - start) / frames;
+        ++cost.redrawnFrames;
+    }
+    window.setCachedComponentImage(nullptr);
+    return cost;
+}
+
+inline void forgetPictures(juce::Component& component) {
+    component.setCachedComponentImage(nullptr);
+    for (auto* child : component.getChildren())
+        forgetPictures(*child);
+}
+
+// The largest difference between two pictures, in steps of 255
+inline int difference(const juce::Image& a, const juce::Image& b) {
+    int largest = 0;
+    for (int y = 0; y < a.getHeight(); ++y)
+        for (int x = 0; x < a.getWidth(); ++x) {
+            const auto p = a.getPixelAt(x, y), q = b.getPixelAt(x, y);
+            largest = juce::jmax(largest, std::abs(p.getRed() - q.getRed()), std::abs(p.getGreen() - q.getGreen()),
+                                 std::abs(p.getBlue() - q.getBlue()));
+        }
+    return largest;
+}
+
+}  // namespace drawing
