@@ -31,6 +31,8 @@ juce_add_plugin(ParticleBus
   PLUGIN_NAME "os.particle-bus"
   DESCRIPTION "Mix-bus processor with a final limiter"
   IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
+  MICROPHONE_PERMISSION_ENABLED TRUE  # macOS: without it, the standalone app gets silence and no prompt
+  MICROPHONE_PERMISSION_TEXT "os.particle-bus processes the audio from your input device."
   COPY_PLUGIN_AFTER_BUILD FALSE)
 os_sign_bundles(ParticleBus)
 target_sources(ParticleBus PRIVATE ${PLUGIN_SOURCES})
