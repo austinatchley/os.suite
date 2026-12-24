@@ -329,11 +329,9 @@ void OsLimiterProcessor::setStateInformation(const void* data, int size) {
     if (auto xml = getXmlFromBinary(data, size))
         if (xml->hasTagName(apvts.state.getType())) {
             auto root = juce::ValueTree::fromXml(*xml);
-            auto abTree = root.getChildWithName("AB");
-            if (abTree.isValid()) {
-                ab.fromTree(abTree.createCopy());
-                root.removeChild(abTree, nullptr);
-            }
+            auto abTree = root.getChildWithName("AB");  // missing in older sessions: clears both slots
+            ab.fromTree(abTree);
+            root.removeChild(abTree, nullptr);
             auto name = root.getProperty("preset").toString();
             root.removeProperty("preset", nullptr);
             if (getActiveEditor() == nullptr)  // an open window keeps its size
