@@ -259,6 +259,38 @@ void testSecondPrepare() {
     }
 }
 
+// The largest step between two samples of a 55 Hz note. Bypass is switched every 41 blocks, which is another place in
+// the wave each time.
+void testBypassClick() {
+    for (int channels : {1, 2}) {
+        ParticleBusProcessor processor;
+        set(processor, "limiter", 1);
+        processor.prepareToPlay(kSampleRate, kBlock);
+        juce::AudioBuffer<float> audio(channels, 41 * 20 * kBlock);
+        for (int channel = 0; channel < channels; ++channel)
+            for (int i = 0; i < audio.getNumSamples(); ++i)
+                audio.setSample(
+                    channel, i,
+                    static_cast<float>(0.5 * std::sin(i * 55 * juce::MathConstants<double>::twoPi / kSampleRate)));
+        juce::MidiBuffer midi;
+        for (int start = 0; start < audio.getNumSamples(); start += kBlock) {
+            juce::AudioBuffer<float> block(audio.getArrayOfWritePointers(), channels, start, kBlock);
+            if (start / kBlock / 41 % 2 == 1)
+                processor.processBlockBypassed(block, midi);
+            else
+                processor.processBlock(block, midi);
+        }
+        float largest = 0;
+        for (int channel = 0; channel < channels; ++channel)
+            for (int i = 4800; i < audio.getNumSamples(); ++i)
+                largest = std::max(largest, std::abs(audio.getSample(channel, i) - audio.getSample(channel, i - 1)));
+        std::printf("      largest step between two samples: %.4f\n", static_cast<double>(largest));
+        // The note itself moves by up to about 0.005
+        check(largest < 0.008f, channels == 1 ? "switching bypass on a low note doesn't click (mono)"
+                                              : "switching bypass on a low note doesn't click (stereo)");
+    }
+}
+
 constexpr int kFade = 480;  // samples at 48 kHz
 
 // Bypassed from block kOn to kOff, the input arrives late by the latency. Outside that, nothing gives the switch away.
@@ -364,38 +396,6 @@ void drawEditor(const juce::File& folder, int preset, const char* musicPath) {
                 (juce::Time::getMillisecondCounterHiRes() - start) / 60);
 }
 
-// The largest step between two samples of a 55 Hz note. Bypass is switched every 41 blocks, which is another place in
-// the wave each time.
-void testBypassClick() {
-    for (int channels : {1, 2}) {
-        ParticleBusProcessor processor;
-        set(processor, "limiter", 1);
-        processor.prepareToPlay(kSampleRate, kBlock);
-        juce::AudioBuffer<float> audio(channels, 41 * 20 * kBlock);
-        for (int channel = 0; channel < channels; ++channel)
-            for (int i = 0; i < audio.getNumSamples(); ++i)
-                audio.setSample(
-                    channel, i,
-                    static_cast<float>(0.5 * std::sin(i * 55 * juce::MathConstants<double>::twoPi / kSampleRate)));
-        juce::MidiBuffer midi;
-        for (int start = 0; start < audio.getNumSamples(); start += kBlock) {
-            juce::AudioBuffer<float> block(audio.getArrayOfWritePointers(), channels, start, kBlock);
-            if (start / kBlock / 41 % 2 == 1)
-                processor.processBlockBypassed(block, midi);
-            else
-                processor.processBlock(block, midi);
-        }
-        float largest = 0;
-        for (int channel = 0; channel < channels; ++channel)
-            for (int i = 4800; i < audio.getNumSamples(); ++i)
-                largest = std::max(largest, std::abs(audio.getSample(channel, i) - audio.getSample(channel, i - 1)));
-        std::printf("      largest step between two samples: %.4f\n", static_cast<double>(largest));
-        // The note itself moves by up to about 0.005
-        check(largest < 0.008f, channels == 1 ? "switching bypass on a low note doesn't click (mono)"
-                                              : "switching bypass on a low note doesn't click (stereo)");
-    }
-}
-
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -408,8 +408,8 @@ int main(int argc, char** argv) {
     testWindowSize();
     testLatencyAndBypass();
     testSecondPrepare();
-    testSwitchingBypass();
     testBypassClick();
+    testSwitchingBypass();
     if (argc > 1)
         for (int preset = 0; preset < 2; ++preset)
             drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]), preset,
