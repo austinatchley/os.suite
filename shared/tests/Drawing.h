@@ -76,11 +76,12 @@ inline void forgetPictures(juce::Component& component) {
 }
 
 constexpr int kSoftEdge = 24;  // soft edges round differently
-// At 125 % Windows moves letters by up to a pixel between a kept picture and the window, and not the same on every run
+// For a kept picture against the window itself. At 125 % Windows moves letters by up to a pixel between the two and
+// smooths them differently, not the same on every run: up to 40 were left with this reach. A misplaced picture gives 220.
 #if JUCE_WINDOWS
-constexpr int kReach = 1;
+constexpr int kReach = 1, kLook = 100;
 #else
-constexpr int kReach = 0;
+constexpr int kReach = 0, kLook = kSoftEdge;
 #endif
 
 // How two pictures of the same size differ, in steps of 255

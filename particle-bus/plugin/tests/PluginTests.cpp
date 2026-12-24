@@ -414,7 +414,7 @@ void testKeptPictures() {
         const auto whole = picture();
         const auto old = drawing::compare(kept, whole, drawing::kSoftEdge);
         drawing::forgetPictures(editor);
-        const auto look = drawing::compare(whole, picture(), drawing::kSoftEdge, drawing::kReach);
+        const auto look = drawing::compare(whole, picture(), drawing::kLook, drawing::kReach);
         std::printf("      %.2fx: old content %s\n", static_cast<double>(scale), old.text().toRawUTF8());
         std::printf("      %.2fx: look %s\n", static_cast<double>(scale), look.text().toRawUTF8());
         check(old.pixels == 0, "kept pictures are up to date");
