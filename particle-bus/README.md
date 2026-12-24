@@ -39,7 +39,7 @@ cmake --build plugin/build --config Release
 ```
 
 JUCE 8.0.4 is fetched by the first command. The plugin ends up in `plugin/build/ParticleBus_artefacts/Release`.
-CI also builds the Windows version: open a run under **Actions** and download `os-particle-bus-windows`.
+CI builds it for Windows and for Intel Macs: open a run under **Actions** and download it there.
 
 To listen:
 

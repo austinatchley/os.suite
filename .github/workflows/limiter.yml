@@ -101,7 +101,8 @@ jobs:
 
   macos:
     # The only place that checks the AU, Apple's compiler and the macOS signatures.
-    runs-on: macos-15-intel
+    # An Intel Mac, because GitHub often has no Apple Silicon one free. A run started by hand asks for Apple Silicon.
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -145,5 +146,5 @@ jobs:
           ditto -c -k --keepParent dist/os-limiter os-limiter-macos.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: os-limiter-macos
+          name: os-limiter-macos-${{ runner.arch }}
           path: limiter/os-limiter-macos.zip
