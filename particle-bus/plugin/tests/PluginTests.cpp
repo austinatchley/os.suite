@@ -545,21 +545,26 @@ void cells(const char* what, const juce::Image& a, const juce::Image& b, bool pi
 }
 int main() {
     const juce::ScopedJuceInitialiser_GUI juce;
-    for (int run = 0; run < 3; ++run)
-        for (int mode : {0, 1}) {
-            ui::KeptPicture::mode = mode;
-            Window window;
-            auto& editor = *window.editor;
-            const auto picture = [&] { return editor.createComponentSnapshot(editor.getLocalBounds(), true, 1.25f); };
-            for (int i = 0; i < 60; ++i) { window.nextFrame(); picture(); }
-            drawing::repaintAll(editor);
-            ui::KeptPicture::log = run == 0;
-            const auto whole = picture();
-            ui::KeptPicture::log = false;
-            drawing::forgetPictures(editor);
-            const auto fresh = picture();
-            std::printf("### run %d mode %d\n", run, mode);
-            cells("fresh twice", fresh, picture(), false);
-            cells("kept v fresh", whole, fresh, run == 0);
-        }
+    for (const bool stretched : {true, false})
+        for (const auto size : {juce::Point<int>(0, 0), juce::Point<int>(1172, 524), juce::Point<int>(1024, 458), juce::Point<int>(1500, 671)})
+            for (const float scale : {1.0f, 1.25f, 1.5f, 2.0f}) {
+                Window window;
+                auto& editor = *window.editor;
+                if (size.x) editor.setSize(size.x, size.y);
+                const auto picture = [&] {
+                    if (stretched) return editor.createComponentSnapshot(editor.getLocalBounds(), true, scale);
+                    juce::Image image(juce::Image::RGB, juce::roundToInt(std::ceil(scale * editor.getWidth())), juce::roundToInt(std::ceil(scale * editor.getHeight())), true);
+                    juce::Graphics g(image);
+                    g.addTransform(juce::AffineTransform::scale(scale));
+                    editor.paintEntireComponent(g, true);
+                    return image;
+                };
+                for (int i = 0; i < 40; ++i) { window.nextFrame(); picture(); }
+                drawing::repaintAll(editor);
+                const auto whole = picture();
+                drawing::forgetPictures(editor);
+                const auto fresh = picture();
+                const auto a = drawing::compare(whole, fresh, 24, 0), b = drawing::compare(whole, fresh, 24, 1);
+                std::printf("RES %s %dx%d at %.2f: max %d, %d px; a pixel over: max %d, %d px\n", stretched ? "stretched" : "even", editor.getWidth(), editor.getHeight(), scale, a.largest, a.pixels, b.largest, b.pixels);
+            }
 }
