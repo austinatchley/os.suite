@@ -1,46 +1,70 @@
 name: release
-# Drafts a release. Push a tag with the plugin's name and its version from CMakeLists.txt, such as limiter-v0.2.0 or
-# particle-bus-v0.1.0. All of that plugin's checks run first. Nobody else sees the draft until you publish it.
+# Drafts a release of each plugin when a merge to main changes it, until that version is published. All of the plugin's
+# checks run first. Only people who can write to this repository see the draft. Publishing it makes its tag, and the next
+# drafts start when the version in the plugin's CMakeLists.txt is raised.
 # A pull request that changes this file runs everything except the last step.
 on:
   push:
-    tags: ["limiter-v*", "particle-bus-v*"]
+    branches: [main]
   pull_request:
-    paths: [".github/workflows/release.yml"]
+    paths: [".github/workflows/release.yml", "shared/release.sh"]
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  version:
+  plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write  # to see drafts
+    outputs:
+      limiter: ${{ steps.plan.outputs.limiter }}
+      particle-bus: ${{ steps.plan.outputs.particle-bus }}
     steps:
       - uses: actions/checkout@v5
-      - name: The tag matches the plugin's version
-        if: github.ref_type == 'tag'
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRY_ALL: ${{ github.event_name == 'pull_request' }}
         run: |
-          plugin=${GITHUB_REF_NAME%-v*}
-          grep -q "^project(.* VERSION ${GITHUB_REF_NAME##*-v})" "$plugin/plugin/CMakeLists.txt"
+          for plugin in limiter particle-bus; do
+            needed=$(bash shared/release.sh needed "$plugin")
+            if $TRY_ALL; then needed=true; fi
+            echo "$plugin=$needed" | tee -a "$GITHUB_OUTPUT"
+          done
 
   limiter:
-    needs: version
-    if: github.ref_type != 'tag' || startsWith(github.ref_name, 'limiter-')
+    needs: plan
+    if: needs.plan.outputs.limiter == 'true'
     uses: ./.github/workflows/limiter.yml
+    with:
+      mac: macos-15
 
   particle-bus:
-    needs: version
-    if: github.ref_type != 'tag' || startsWith(github.ref_name, 'particle-bus-')
+    needs: plan
+    if: needs.plan.outputs.particle-bus == 'true'
     uses: ./.github/workflows/particle-bus.yml
+    with:
+      mac: macos-15
 
   draft:
     needs: [limiter, particle-bus]
-    # One of the two is skipped for a tag
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && contains(needs.*.result, 'success') }}
+    # One plugin may be skipped, or fail without holding up the other
+    if: ${{ !cancelled() && contains(needs.*.result, 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      PLUGINS: ${{ needs.limiter.result == 'success' && 'limiter' || '' }} ${{ needs.particle-bus.result == 'success' && 'particle-bus' || '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -49,8 +73,7 @@ jobs:
       - name: Name the files
         run: |
           mkdir release
-          for plugin in limiter particle-bus; do
-            [ -d "built/os-$plugin-windows" ] || continue
+          for plugin in $PLUGINS; do
             version=$(sed -nE 's/^project\(.* VERSION ([0-9.]+)\)/\1/p' "$plugin/plugin/CMakeLists.txt")
             mv "built/os-$plugin-macos/os-$plugin-macos.zip" "release/os-$plugin-$version-macos.zip"
             mv "built/os-$plugin-windows" "os-$plugin"
@@ -59,12 +82,11 @@ jobs:
           done
           for file in release/*.zip; do unzip -l "$file"; done
           ls -l release
-          [ "$(ls release | wc -l)" -ge 2 ]
       - name: Draft
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=${GITHUB_REF_NAME##*-v}
-          gh release create "$GITHUB_REF_NAME" release/*.zip --draft --prerelease --verify-tag \
-            --title "os.${GITHUB_REF_NAME%-v*} $version" --notes-file shared/release-notes.md
+          for plugin in $PLUGINS; do
+            bash shared/release.sh draft "$plugin" "release/os-$plugin"-*.zip
+          done
