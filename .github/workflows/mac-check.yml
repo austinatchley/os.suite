@@ -5,11 +5,15 @@ jobs:
   look:
     runs-on: macos-15
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{plugin: particle-bus, target: pbus_plugin_tests}, {plugin: limiter, target: osl_plugin_selftest}]
     steps:
       - uses: actions/checkout@v5
       - run: |
-          cd particle-bus
+          cd ${{ matrix.plugin }}
           cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 > cfg.log || { tail -30 cfg.log; exit 1; }
-          cmake --build plugin/build -j4 --target pbus_plugin_tests > b.log 2>&1 || { grep -A5 error b.log; exit 1; }
-          T=$(find plugin/build -name pbus_plugin_tests -type f | head -1)
-          $T
+          cmake --build plugin/build -j4 --target ${{ matrix.target }} > b.log 2>&1 || { grep -A5 error b.log; exit 1; }
+          T=$(find plugin/build -name ${{ matrix.target }} -type f | head -1)
+          for i in 1 2 3; do $T; done
