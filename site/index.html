@@ -62,13 +62,13 @@
 </section>
 
 <section class="product" id="particle-bus">
-  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/amount-small.webp"><img src="img/amount.webp" width="2000" height="1250" alt="Close-up of os.particle-bus: the Amount knob inside a field of amber, mint and white particles" loading="lazy"></picture></div>
+  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/amount-small.webp"><img src="img/amount.webp" width="2000" height="1250" alt="Close-up of os.particle-bus: the Amount knob on a metal plate, with sand gathered in curved lines around it" loading="lazy"></picture></div>
   <div class="wrap">
     <h2><b>os.</b>particle-bus</h2>
     <p class="lead">A mix-bus processor with one main control. Amount blends in compression and saturation in three bands, and widens the highs.</p>
     <dl>
       <div><dt>stay on target</dt><dd>Boxes on the meters show where the level and each band should land. They light up when you're inside, and a line of text names the next step.</dd></div>
-      <div><dt>see what it does</dt><dd>Amber particles are lows, mint are mids, white are highs. Level throws them outward, and compression pulls them back in.</dd></div>
+      <div><dt>see what it does</dt><dd>Sand lies on a vibrating plate around Amount, and its pattern changes as you turn the knob. Hits throw grains up in the colour of their band: amber for lows, mint for mids, white for highs.</dd></div>
       <div><dt>judge it fairly</dt><dd>Match Loudness turns the output down to the level of the input. Switch Amount on and off, and louder no longer wins by itself.</dd></div>
       <div><dt>drums keep their punch</dt><dd>The three bands stay lined up in time, so a kick's click and body land together. Our drum loop comes out with the punch it went in with.</dd></div>
     </dl>
@@ -149,7 +149,7 @@
     <div class="honest">
       <h3>what we can't promise yet</h3>
       <ul>
-        <li>These are early versions: os.limiter 0.2 and os.particle-bus 0.1.</li>
+        <li>These are early versions: os.limiter 0.2 and os.particle-bus 0.1. The downloads aren't signed with a paid certificate, so macOS and Windows warn about them.</li>
         <li>os.limiter's default sound rests on one listener and two songs, in a blind test at equal loudness.</li>
         <li>os.particle-bus hasn't been tuned by ear yet. Its Drum Bus preset was set by measuring a synthetic drum loop, not real drums.</li>
         <li>os.particle-bus rings faintly just before a hit, as filters that keep the bands in time do. On a kick it stays 33 dB below the hit.</li>
@@ -168,15 +168,16 @@
       <article>
         <h3><b>os.</b>particle-bus <small>0.1</small></h3>
         <dl class="spec"><div><dt>Use it on</dt><dd>mix bus, drum bus</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Presets</dt><dd>Master, Drum Bus, every value editable</dd></div><div><dt>Latency</dt><dd>3.9 ms at 48 kHz</dd></div></dl>
-        <p class="row"><a class="button" href="https://github.com/austinatchley/os.suite/actions/workflows/particle-bus.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.suite/blob/main/particle-bus/README.md#the-plugin-vst3-au-standalone">build it on a Mac</a></p>
+        <p class="row"><a class="button" href="https://github.com/austinatchley/os.suite/releases/download/particle-bus-v0.1.0/os-particle-bus-0.1.0-macos.zip">Download for Mac</a><a class="button" href="https://github.com/austinatchley/os.suite/releases/download/particle-bus-v0.1.0/os-particle-bus-0.1.0-windows.zip">Download for Windows</a></p>
       </article>
       <article>
         <h3><b>os.</b>limiter <small>0.2</small></h3>
         <dl class="spec"><div><dt>Use it on</dt><dd>the master, last</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Ceiling</dt><dd>true peak, −0.6 dBTP by default</dd></div><div><dt>Latency</dt><dd>0.73 ms at 48 kHz</dd></div></dl>
-        <p class="row"><a class="button" href="https://github.com/austinatchley/os.suite/actions/workflows/limiter.yml?query=branch%3Amain+is%3Asuccess">Windows build</a><a class="text" href="https://github.com/austinatchley/os.suite/blob/main/limiter/README.md#quick-start-on-your-machine">build it on a Mac</a></p>
+        <p class="row"><a class="button" href="https://github.com/austinatchley/os.suite/releases/download/limiter-v0.2.0/os-limiter-0.2.0-macos.zip">Download for Mac</a><a class="button" href="https://github.com/austinatchley/os.suite/releases/download/limiter-v0.2.0/os-limiter-0.2.0-windows.zip">Download for Windows</a></p>
       </article>
     </div>
-    <p class="fine">For Windows, open the newest run and download the file under Artifacts. You need to be signed in to GitHub. AU is macOS only.</p>
+    <p class="fine">For macOS 11 or newer, on Apple Silicon or Intel, and for 64-bit Windows 10 or 11. AU is macOS only. Your system will warn you about the unsigned files: the <a href="https://github.com/austinatchley/os.suite/blob/main/INSTALL.txt">install steps</a> say what to do. <a href="https://github.com/austinatchley/os.suite/releases">All versions and notes</a> are on GitHub.</p>
+    <p class="fine">Free and open source, under the <a href="https://github.com/austinatchley/os.suite/blob/main/LICENSE">GNU AGPL, version 3</a>. There is no warranty.</p>
   </div>
 </section>
 </main>
