@@ -493,11 +493,19 @@ void testStillWindow() {
 }
 
 void testKeptPictures() {
-    for (const float scale : {1.0f, 1.25f, 2.0f}) {
+    struct Look {
+        int width, height;  // of the window, in points
+        float scale;        // pixels per point
+        int reach;
+    };
+    // The last size puts edges between two pixels, and macOS may round them to the other one.
+    for (const auto& look : {Look{1172, 524, 1, drawing::kReach}, Look{1172, 524, 1.25f, drawing::kReach},
+                             Look{1172, 524, 2, drawing::kReach}, Look{1500, 671, 1.25f, 1}}) {
         Window window;
         auto& editor = *window.editor;
+        editor.setSize(look.width, look.height);  // whatever the screen has room for
         const auto picture = [&] {
-            return editor.createComponentSnapshot(editor.getLocalBounds(), true, scale);
+            return drawing::picture(editor, look.scale);
         };
         for (int i = 0; i < 60; ++i) {
             window.nextFrame();
@@ -510,11 +518,13 @@ void testKeptPictures() {
         const auto whole = picture();
         const auto old = drawing::compare(kept, whole, drawing::kSoftEdge);
         drawing::forgetPictures(editor);
-        const auto look = drawing::compare(whole, picture(), drawing::kLook, drawing::kReach);
-        std::printf("      %.2fx: old content %s\n", static_cast<double>(scale), old.text().toRawUTF8());
-        std::printf("      %.2fx: look %s\n", static_cast<double>(scale), look.text().toRawUTF8());
+        const auto fresh = drawing::compare(whole, picture(), drawing::kLook, look.reach);
+        std::printf("      %d wide, %.2fx: old content %s\n", look.width, static_cast<double>(look.scale),
+                    old.text().toRawUTF8());
+        std::printf("      %d wide, %.2fx: look %s\n", look.width, static_cast<double>(look.scale),
+                    fresh.text().toRawUTF8());
         check(old.pixels == 0, "kept pictures are up to date");
-        check(look.pixels == 0, "kept pictures of the window's parts look the same as new ones");
+        check(fresh.pixels == 0, "kept pictures of the window's parts look the same as new ones");
     }
 }
 

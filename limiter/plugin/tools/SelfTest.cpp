@@ -570,8 +570,9 @@ TEST_CASE("kept pictures of the window's parts look the same as new ones") {
         CAPTURE(scale);
         WindowFixture window;
         auto& editor = *window.editor;
+        editor.setSize(OsLimiterEditor::kW, OsLimiterEditor::kH);  // whatever the screen has room for
         const auto picture = [&] {
-            return editor.createComponentSnapshot(editor.getLocalBounds(), true, scale);
+            return drawing::picture(editor, scale);
         };
         for (int i = 0; i < 90; ++i) {
             window();

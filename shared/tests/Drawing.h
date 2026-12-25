@@ -3,6 +3,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <cmath>
 #include <functional>
 
 namespace drawing {
@@ -73,6 +74,19 @@ inline void forgetPictures(juce::Component& component) {
     component.setCachedComponentImage(nullptr);
     for (auto* child : component.getChildren())
         forgetPictures(*child);
+}
+
+// The window as it looks on a screen. createComponentSnapshot() stretches it to whole pixels instead: 1024 x 458 points
+// at 125 % come out 0.1 % too low, and a kept picture then doesn't line up with the window.
+inline juce::Image picture(juce::Component& window, float scale) {
+    const auto pixels = [scale](int points) {
+        return static_cast<int>(std::ceil(scale * static_cast<float>(points)));
+    };
+    juce::Image image(juce::Image::RGB, pixels(window.getWidth()), pixels(window.getHeight()), true);
+    juce::Graphics g(image);
+    g.addTransform(juce::AffineTransform::scale(scale));
+    window.paintEntireComponent(g, true);
+    return image;
 }
 
 constexpr int kSoftEdge = 24;  // soft edges round differently
