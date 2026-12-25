@@ -3,7 +3,6 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <cmath>
-#include <cstdio>
 
 namespace ui {
 
@@ -14,14 +13,11 @@ class KeptPicture : public juce::CachedComponentImage {
 public:
     static void of(juce::Component& component) { component.setCachedComponentImage(new KeptPicture(component)); }
 
-    static inline int mode = 0;
-    static inline bool log = false;
     void paint(juce::Graphics& g) override {
         const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
         const auto offset = pixelOffset(scale);
         const int width = static_cast<int>(std::ceil(scale * static_cast<float>(owner_.getWidth()))) + 1;
         const int height = static_cast<int>(std::ceil(scale * static_cast<float>(owner_.getHeight()))) + 1;
-        if (log) std::printf("PIC scale %.9f offset %.9f %.9f clip %s size %d %d %s\n", scale, offset.x, offset.y, g.getClipBounds().toString().toRawUTF8(), owner_.getWidth(), owner_.getHeight(), owner_.getName().toRawUTF8());
         const bool moved = !juce::exactlyEqual(scale, scale_) || offset != offset_;
         if (moved || image_.getWidth() != width || image_.getHeight() != height) {
             image_ = juce::Image(juce::Image::ARGB, width, height, false);
@@ -55,8 +51,7 @@ private:
         if (zoom <= 0)
             return {};
         const auto pixel = corner * (scale / zoom);
-        const auto part = [](float v) { const float n = std::round(v); return mode == 1 && std::abs(v - n) < 0.01f ? 0.0f : v - std::floor(v); };
-        return {part(pixel.x), part(pixel.y)};
+        return {pixel.x - std::floor(pixel.x), pixel.y - std::floor(pixel.y)};
     }
 
     void draw(juce::Rectangle<int> area, const juce::AffineTransform& toImage) {
