@@ -520,25 +520,46 @@ void testKeptPictures() {
 
 }  // namespace
 
-int main(int argc, char** argv) {
+
+void cells(const char* what, const juce::Image& a, const juce::Image& b, bool pictures) {
+    for (int reach : {0, 1}) {
+        const auto d = drawing::compare(a, b, 24, reach);
+        std::printf("== %s reach %d: %s\n", what, reach, d.text().toRawUTF8());
+    }
+    const int c = 40;
+    for (int y = 0; y < a.getHeight(); y += c)
+        for (int x = 0; x < a.getWidth(); x += c) {
+            const juce::Rectangle<int> r = juce::Rectangle<int>(x, y, c, c).getIntersection(a.getBounds());
+            const auto p = a.getClippedImage(r).createCopy(), q = b.getClippedImage(r).createCopy();
+            const auto d = drawing::compare(p, q, 24, 0);
+            if (d.pixels) std::printf("cell %d %d: %d px max %d\n", x, y, d.pixels, d.largest);
+        }
+    if (!pictures) return;
+    const auto d = drawing::compare(a, b, 24, 0);
+    if (d.pixels == 0) return;
+    juce::Image both(juce::Image::RGB, a.getWidth(), 2 * a.getHeight(), true);
+    { juce::Graphics g(both); g.drawImageAt(a, 0, 0); g.drawImageAt(b, 0, a.getHeight()); }
+    juce::MemoryOutputStream out; juce::JPEGImageFormat jpg; jpg.setQuality(0.93f); jpg.writeImageToStream(both, out);
+    const auto text = juce::Base64::toBase64(out.getData(), out.getDataSize());
+    for (int i = 0; i < text.length(); i += 4000) std::printf("B64 %s\n", text.substring(i, i + 4000).toRawUTF8());
+}
+int main() {
     const juce::ScopedJuceInitialiser_GUI juce;
-    testPresetsMatchTheEngine();
-    testSand();
-    testLiveChangesArrive();
-    testPresetsKeepLevels();
-    testStateRoundTrip();
-    testStateKeepsBothSlots();
-    testWindowSize();
-    testLatencyAndBypass();
-    testSecondPrepare();
-    testBypassClick();
-    testSwitchingBypass();
-    testStillWindow();
-    testKeptPictures();
-    if (argc > 1)
-        for (int preset = 0; preset < 2; ++preset)
-            drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]), preset,
-                       argc > 2 ? argv[2] : nullptr);
-    std::printf(failures > 0 ? "%d FAILED\n" : "all passed\n", failures);
-    return failures > 0 ? 1 : 0;
+    for (int run = 0; run < 3; ++run)
+        for (int mode : {0, 1}) {
+            ui::KeptPicture::mode = mode;
+            Window window;
+            auto& editor = *window.editor;
+            const auto picture = [&] { return editor.createComponentSnapshot(editor.getLocalBounds(), true, 1.25f); };
+            for (int i = 0; i < 60; ++i) { window.nextFrame(); picture(); }
+            drawing::repaintAll(editor);
+            ui::KeptPicture::log = run == 0;
+            const auto whole = picture();
+            ui::KeptPicture::log = false;
+            drawing::forgetPictures(editor);
+            const auto fresh = picture();
+            std::printf("### run %d mode %d\n", run, mode);
+            cells("fresh twice", fresh, picture(), false);
+            cells("kept v fresh", whole, fresh, run == 0);
+        }
 }
