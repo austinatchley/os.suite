@@ -7,6 +7,9 @@ on:
     paths: ["particle-bus/**", "shared/**", "limiter/cpp/**", "limiter/fixtures/corpus/**", ".clang-format", ".github/workflows/particle-bus.yml"]
   workflow_dispatch:
   workflow_call:  # by release.yml
+    inputs:
+      mac:  # which Mac to run on
+        type: string
 
 concurrency:
   group: particle-bus-${{ github.workflow }}-${{ github.ref }}
@@ -92,7 +95,7 @@ jobs:
     # The only place that checks the AU, Apple's compiler and the macOS signatures.
     # An Intel Mac, because GitHub often has no Apple Silicon one free. Releases and runs started by hand ask for
     # Apple Silicon.
-    runs-on: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 'macos-15' || 'macos-15-intel' }}
+    runs-on: ${{ inputs.mac || (github.event_name == 'workflow_dispatch' && 'macos-15' || 'macos-15-intel') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5

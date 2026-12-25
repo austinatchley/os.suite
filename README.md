@@ -22,9 +22,9 @@ Finished versions are under [Releases](https://github.com/austinatchley/os.suite
 newer (Apple Silicon and Intel) and one for 64-bit Windows. They aren't signed with a paid certificate, so both systems
 warn about them. [INSTALL.txt](INSTALL.txt) explains what to do. Builds of the latest changes are under **Actions**.
 
-To make a release, push a tag with the plugin's name and its version from `CMakeLists.txt`, such as `limiter-v0.2.0`.
-GitHub then runs that plugin's checks and drafts the release with both zips. It stays hidden until you publish it. Raise
-the version afterwards, so that two builds can always be told apart.
+To make a release, open the plugin's draft under Releases, try its zips and press **Publish release**. GitHub keeps that
+draft up to date: it builds a new one when a merge to `main` changes the plugin. After publishing, raise the version in the
+plugin's `CMakeLists.txt` to start the next one. Nobody without write access to this repository sees a draft.
 
 The plugins used to live in [os.limiter](https://github.com/austinatchley/os.limiter) and
 [os.particle-bus](https://github.com/austinatchley/os.particle-bus). Their commits came along, and older issues and pull
