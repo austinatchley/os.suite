@@ -21,6 +21,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      - name: Every link to this repository works
+        run: |
+          grep -oE 'https://github\.com/austinatchley/os\.suite[^"#]*' site/index.html | sort -u > links
+          [ -s links ]
+          while read -r link; do
+            curl -fsSIL --retry 3 -o /dev/null "$link" || { echo "::error::$link"; touch broken; }
+          done < links
+          [ ! -e broken ]
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
