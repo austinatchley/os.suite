@@ -31,19 +31,21 @@
 
 <main id="main">
 <section class="hero" id="top">
-  <div class="wrap">
-    <h1>two plugins for the end of the chain</h1>
-    <div>
-      <p>os.particle-bus gives the mix its glue, colour and width. os.limiter makes the master loud and holds the ceiling.</p>
-      <p class="row"><a class="button" href="#listen">hear them</a><a class="text" href="#measured">see the measurements</a></p>
+  <div class="plate" id="plate">
+    <canvas role="img" aria-label="Sand on a metal plate gathers in curved lines around a large knob"></canvas><canvas aria-hidden="true"></canvas>
+    <div class="turn">
+      <label for="amount">Amount</label>
+      <div class="grip" id="grip"></div>
+      <input id="amount" type="range" min="0" max="200" step="1" value="100">
+      <output id="amountValue" for="amount">100 %</output>
     </div>
   </div>
-  <figure>
-    <canvas id="peaks" role="img" aria-label="Peaks of a mix pass through os.limiter. Before it they rise far above the ceiling. After it they all stay below."></canvas>
-    <span class="ceiling">ceiling −0.6 dBTP</span>
-    <span class="gate">os.limiter</span>
-    <figcaption>Real data. The top light in each column is a 4 ms peak from an electronic test mix pushed by 8 dB: before os.limiter on the left, after it on the right.</figcaption>
-  </figure>
+  <div class="wrap">
+    <h1>two plugins for the end of the chain</h1>
+    <p>os.particle-bus gives the mix its glue, colour and width. os.limiter makes the master loud and holds the ceiling.</p>
+    <p class="row"><a class="button" href="#listen">hear them</a><a class="text" href="#get">get the plugins</a></p>
+    <p class="fine">Turn the knob: this is the sand from os.particle-bus. The hits come from a test mix.<button id="still" class="text">pause the sand</button></p>
+  </div>
 </section>
 
 <section class="pair">
@@ -62,7 +64,7 @@
 </section>
 
 <section class="product" id="particle-bus">
-  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/amount-small.webp"><img src="img/amount.webp" width="2000" height="1250" alt="Close-up of os.particle-bus: the Amount knob on a metal plate, with sand gathered in curved lines around it" loading="lazy"></picture></div>
+  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/meters-small.webp"><img src="img/meters.webp" width="2000" height="1250" alt="Close-up of os.particle-bus: compression meters for highs, mids and lows, each with a box that marks its target, beside the loudness display" loading="lazy"></picture></div>
   <div class="wrap">
     <h2><b>os.</b>particle-bus</h2>
     <p class="lead">A mix-bus processor with one main control. Amount blends in compression and saturation in three bands, and widens the highs.</p>
@@ -87,7 +89,12 @@
       <div><dt>gain, and nothing else</dt><dd>By default there is no clipper and no saturation. Your audio never passes through an oversampling filter.</dd></div>
     </dl>
   </div>
-</section>
+  <figure class="peaks">
+    <canvas id="peaks" role="img" aria-label="Peaks of a mix pass through os.limiter. Before it they rise far above the ceiling. After it they all stay below."></canvas>
+    <span class="ceiling">ceiling −0.6 dBTP</span>
+    <span class="gate">os.limiter</span>
+    <figcaption>Real data. The top light in each column is a 4 ms peak from an electronic test mix pushed by 8 dB: before os.limiter on the left, after it on the right.</figcaption>
+  </figure></section>
 
 <section class="drive">
   <div class="wrap">
@@ -109,8 +116,10 @@
 
 <section class="listen" id="listen">
   <div class="wrap">
-    <div class="head"><h2>listen at equal loudness</h2><p>Louder nearly always sounds better, so matching starts switched on. All three versions play in sync.</p></div>
+    <div class="head"><h2>listen at equal loudness</h2><p>Louder nearly always sounds better, so matching starts switched on. All three versions play in sync, and the sand moves with them.</p></div>
     <div class="player">
+      <div class="plate" id="playerPlate" aria-hidden="true"><canvas></canvas><canvas></canvas><span>Amount</span><output id="playerAmount"></output></div>
+      <div class="desk">
       <div class="tracks" id="tracks" role="group" aria-label="Track"></div>
       <div class="stage">
         <button id="play" class="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
@@ -122,6 +131,7 @@
         <label class="switch"><input type="checkbox" id="match" checked><i></i>match loudness</label>
       </div>
       <p id="status" class="status" aria-live="polite"></p>
+      </div>
     </div>
     <p class="fine">Synthetic test material, made for measuring. os.particle-bus: Master preset, Amount 100, input peaking at −4.5 dBFS. os.limiter: pushed 3 dB past the ceiling.</p>
   </div>
@@ -131,21 +141,24 @@
   <div class="wrap">
     <div class="big"><strong>198</strong><p>renders of 11 test signals, from gentle to absurd: Input from 0 to +24 dB, at three Character settings.</p>
     <strong>0</strong><p>went over the −0.6 dBTP ceiling. The highest reached −0.643 dBTP on a separate 16x true-peak meter.</p></div>
-    <figure><svg id="dots" role="img" aria-label="True peak of all 198 renders, by input gain. All are below the ceiling."></svg><figcaption>Each dot is one render of os.limiter. Many of them land on the same value.</figcaption></figure>
-    <h3>what gets checked</h3>
-    <table class="stack">
-      <thead><tr><th>Check</th><th>Against</th><th>Plugin</th></tr></thead>
-      <tbody>
-        <tr><td>True-peak ceiling</td><td>16x reference meter, on music, tones and noise, 44.1 to 192 kHz</td><td>os.limiter</td></tr>
-        <tr><td>Loudness meters</td><td>libebur128 and the EBU Tech 3341 test cases</td><td>os.limiter</td></tr>
-        <tr><td>Drum punch</td><td>Peak above average level of a drum loop: 16.9 dB in, 16.8 dB out at Amount 100</td><td>os.particle-bus</td></tr>
-        <tr><td>Drum Bus glue</td><td>An uneven drum loop: hits 20 % more even, with 1.3 dB more punch</td><td>os.particle-bus</td></tr>
-        <tr><td>The plugin sounds like its engine</td><td>Renders through the plugin and the engine, compared</td><td>both</td></tr>
-        <tr><td>Host behaviour</td><td>pluginval at its strictest level, 10</td><td>both</td></tr>
-        <tr><td>Real-time safety</td><td>No memory allocation on the audio thread</td><td>both</td></tr>
-        <tr><td>Reported latency</td><td>Constant with the limiter and Amount on or off</td><td>os.particle-bus</td></tr>
-      </tbody>
-    </table>
+    <details>
+      <summary>see all checks</summary>
+      <figure><svg id="dots" role="img" aria-label="True peak of all 198 renders, by input gain. All are below the ceiling."></svg><figcaption>Each dot is one render of os.limiter. Many of them land on the same value.</figcaption></figure>
+      <h3>what gets checked</h3>
+      <table class="stack">
+        <thead><tr><th>Check</th><th>Against</th><th>Plugin</th></tr></thead>
+        <tbody>
+          <tr><td>True-peak ceiling</td><td>16x reference meter, on music, tones and noise, 44.1 to 192 kHz</td><td>os.limiter</td></tr>
+          <tr><td>Loudness meters</td><td>libebur128 and the EBU Tech 3341 test cases</td><td>os.limiter</td></tr>
+          <tr><td>Drum punch</td><td>Peak above average level of a drum loop: 16.9 dB in, 16.8 dB out at Amount 100</td><td>os.particle-bus</td></tr>
+          <tr><td>Drum Bus glue</td><td>An uneven drum loop: hits 20 % more even, with 1.3 dB more punch</td><td>os.particle-bus</td></tr>
+          <tr><td>The plugin sounds like its engine</td><td>Renders through the plugin and the engine, compared</td><td>both</td></tr>
+          <tr><td>Host behaviour</td><td>pluginval at its strictest level, 10</td><td>both</td></tr>
+          <tr><td>Real-time safety</td><td>No memory allocation on the audio thread</td><td>both</td></tr>
+          <tr><td>Reported latency</td><td>Constant with the limiter and Amount on or off</td><td>os.particle-bus</td></tr>
+        </tbody>
+      </table>
+    </details>
     <div class="honest">
       <h3>what we can't promise yet</h3>
       <ul>
@@ -189,6 +202,7 @@
     <nav aria-label="Source code"><a href="https://github.com/austinatchley/os.suite">os.suite on GitHub</a><a href="https://github.com/austinatchley/os.suite/blob/main/particle-bus/docs/RESEARCH.md">where the values come from</a></nav>
   </div>
 </footer>
+<script src="sand.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
