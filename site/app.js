@@ -5,7 +5,67 @@ const CEILING = 10 ** (-0.6 / 20);
 const minus = text => String(text).replace(/-/g, "−");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-// ---- the opening picture: peaks before and after os.limiter ----
+// ---- the sand ----
+
+function runPlate(plate, holder, listen) {
+  let visible = false, last = 0;
+  const frame = now => {
+    if (!visible) return;
+    requestAnimationFrame(frame);
+    if (now - last < SAND_FRAME - 4) return;
+    last = now;
+    plate.advance(listen(now));
+  };
+  new IntersectionObserver(([entry]) => {
+    const was = visible;
+    visible = entry.isIntersecting;
+    if (visible && !was) requestAnimationFrame(frame);
+  }).observe(holder);
+}
+// The six numbers of a track at a time: level and reduction of the lows, mids and highs, as the plugin shows them
+function bandsAt(track, seconds) {
+  const start = 6 * (Math.floor(seconds * 30) % (track.bands.length / 6));
+  return track.bands.slice(start, start + 6).map((v, i) => v / (i % 2 ? 10 : 100));
+}
+
+function setUpAmount(track) {
+  const holder = $("plate"), knob = $("amount"), still = $("still"), grip = $("grip");
+  const plate = new SandPlate(holder);
+  let paused = calm.matches;
+  runPlate(plate, holder, now => paused ? null : bandsAt(track, now / 1000));
+  const show = () => {
+    $("amountValue").value = `${knob.value} %`;
+    knob.setAttribute("aria-valuetext", `${knob.value} percent`);
+    plate.turn(knob.value / 100);
+    if (calm.matches && plate.grains.length) { plate.settle(); plate.render(0); }  // no movement: only the new lines
+  };
+  const set = value => { knob.value = value; show(); };
+  knob.addEventListener("input", show);
+  // Dragged as in the plugin: up or right for more. A finger turns it sideways, so that the page still scrolls.
+  let drag = null;
+  grip.addEventListener("pointerdown", event => {
+    if (event.button) return;
+    event.preventDefault();
+    knob.focus({focusVisible: false});
+    grip.setPointerCapture(event.pointerId);
+    drag = {x: event.clientX, y: event.clientY, value: +knob.value};
+  });
+  grip.addEventListener("pointermove", event => {
+    if (!drag) return;
+    const up = event.pointerType === "touch" ? 0 : drag.y - event.clientY;
+    drag.value = Math.min(200, Math.max(0, drag.value + (event.clientX - drag.x + up) * 200 / 260 * (event.shiftKey ? .2 : 1)));
+    drag.x = event.clientX; drag.y = event.clientY;
+    set(Math.round(drag.value));
+  });
+  for (const end of ["pointerup", "pointercancel"]) grip.addEventListener(end, () => drag = null);
+  grip.addEventListener("dblclick", () => set(100));
+  const name = () => still.textContent = paused ? "move the sand" : "pause the sand";
+  still.addEventListener("click", () => { paused = !paused; name(); });
+  name();
+  show();
+}
+
+// ---- peaks before and after os.limiter ----
 
 function drawPeaks({before, after, ms}) {
   const canvas = $("peaks");
@@ -176,6 +236,8 @@ function setUpPlayer(tracks) {
   let track = tracks[0], version = "bypass", context, playing = null, position = 0, request = 0;
   const loaded = {};
   const strip = $("strip"), seek = $("seek");
+  const plate = new SandPlate($("playerPlate"), {titles: true});
+  runPlate(plate, $("playerPlate"), () => playing && !calm.matches ? bandsAt(track, now()) : null);
 
   const buttons = (holder, items, choose) => {
     holder.innerHTML = items.map(([id, name]) => `<button data-id="${id}">${name}</button>`).join("");
@@ -188,7 +250,12 @@ function setUpPlayer(tracks) {
   function show() {
     for (const [holder, current] of [["tracks", track.id], ["versions", version]])
       for (const button of $(holder).children) button.setAttribute("aria-pressed", button.dataset.id === current);
-    const v = track.versions[version], change = gainDb(version);
+    const v = track.versions[version], change = gainDb(version), amount = version === "bypass" ? 0 : 1;
+    if (plate.amount !== amount) {
+      plate.turn(amount);
+      if (calm.matches && plate.grains.length) { plate.settle(); plate.render(0); }
+    }
+    $("playerAmount").value = `${100 * amount} %`;
     $("status").textContent = minus(`${v.lufs.toFixed(1)} LUFS, peak ${v.tp.toFixed(1)} dBTP`) + (change < -0.05 ? `, played ${(-change).toFixed(1)} dB quieter to match` : "");
     if (playing) for (const [id] of versions)
       playing.gains[id].gain.setTargetAtTime(id === version ? 10 ** (gainDb(id) / 20) : 0, context.currentTime, 0.008);
@@ -263,6 +330,7 @@ function setUpPlayer(tracks) {
 }
 
 fetch("data/suite.json").then(reply => reply.json()).then(data => {
+  setUpAmount(data.tracks.find(t => t.id === "edm"));
   drawPeaks(data.hero);
   drawDrive(data.limiter);
   drawDots(data.ceiling);
