@@ -6,9 +6,9 @@ The landing page for [os.particle-bus](../particle-bus) and [os.limiter](../limi
 python3 -m http.server 8000 --directory site
 ```
 
-Then open http://localhost:8000. It is not online yet. To publish it, choose **Settings > Pages > Source: GitHub Actions**,
-then run the `site` workflow under **Actions**. The workflow never runs by itself. It
-stops if a link to this repository doesn't work, so publish the releases first.
+Then open http://localhost:8000. The site is online at https://austinatchley.github.io/os.suite/. Merging a change doesn't
+update it: run the `site` workflow under **Actions**. The workflow stops if a link to this repository doesn't work, so
+publish new releases first.
 
 ## What to update when the plugins change
 
@@ -20,5 +20,6 @@ stops if a link to this repository doesn't work, so publish the releases first.
 | Audio | `audio/`, with each file's loudness and peak in `data/suite.json`. Rendered from `particle-bus` at `2acf83a` |
 | Pictures | `img/`: the plugins' own panels, drawn as hardware with three.js |
 
-The audio is synthetic test material from os.limiter's corpus. Inter and JetBrains Mono are under the SIL Open Font
+`audio/song-*.mp3` is music by os.10. All rights are reserved: the repository's licence doesn't cover it. The other audio is
+synthetic test material from os.limiter's corpus. Inter and JetBrains Mono are under the SIL Open Font
 License (`fonts/`).
