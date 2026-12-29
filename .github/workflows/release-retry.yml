@@ -1,0 +1,41 @@
+name: release-retry
+# Runs the unfinished jobs of a release again when GitHub had no free Mac for them. GitHub gives up on such a job after
+# about 15 minutes. A check that failed isn't repeated, nor is a release that someone stopped or a newer merge replaced.
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write  # to run the jobs again
+  contents: read
+
+concurrency: release-retry
+
+jobs:
+  retry:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+      MAIN: repos/${{ github.repository }}/commits/main
+      MOST: 8  # attempts, the first one included
+    steps:
+      - run: |
+          while true; do
+            read -r status conclusion attempt commit < <(gh api "$RUN" --jq '"\(.status) \(.conclusion) \(.run_attempt) \(.head_sha)"') || true  # an API error counts as not finished
+            if [ "$status" != completed ]; then sleep 60; continue; fi
+            echo "Attempt $attempt: $conclusion"
+            if [ "$conclusion" != failure ]; then exit 0; fi
+            if [ "$(gh api "$MAIN" --jq .sha)" != "$commit" ]; then echo "main has moved on."; exit 0; fi
+            jobs=$(gh api "$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+              | if .conclusion == "cancelled" and (.runner_name // "") == "" then "no runner: \(.name)" else "failed: \(.name)" end')
+            echo "$jobs"
+            if [ -z "$jobs" ] || grep -q '^failed' <<< "$jobs"; then exit 0; fi
+            if [ "$attempt" -ge "$MOST" ]; then echo "::error::No free runner in $MOST attempts. Run the failed jobs again later."; exit 1; fi
+            gh api --method POST "$RUN/rerun-failed-jobs"
+            sleep 60
+          done
