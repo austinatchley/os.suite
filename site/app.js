@@ -190,9 +190,9 @@ function drawDrive({drives, seconds}) {
       <line x1="${left}" x2="${w - right}" y1="${top}" y2="${top}" stroke="#6fe3c6" stroke-width="1.5"/>
       <path d="${line(now.gr, v => y(-0.6 - v))}" fill="none" stroke="#f0b25a" stroke-width="1.8" stroke-linejoin="round"/>
       <g paint-order="stroke" stroke="#070809" stroke-width="5" stroke-linejoin="round">
-      <text x="${left + 8}" y="18" style="fill:#ff9a80">what went in, above the ceiling</text>
+      <text x="${left + 8}" y="18" style="fill:#ff9a80">input above the ceiling</text>
       <text x="${left + 8}" y="${h - bottom - 32}" style="fill:#f0b25a">gain reduction${w > 520 ? ", down from the ceiling" : ""}</text>
-      <text x="${left + 8}" y="${h - bottom - 12}" style="fill:#a5f5e0">what comes out</text></g>`;
+      <text x="${left + 8}" y="${h - bottom - 12}" style="fill:#a5f5e0">output</text></g>`;
     $("driveValue").value = `+${now.gain} dB`;
     slider.setAttribute("aria-valuetext", `plus ${now.gain} dB`);
     slider.style.setProperty("--at", `${slider.value / slider.max * 100}%`);
