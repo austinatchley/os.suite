@@ -32,6 +32,13 @@ float levelShare(int band, float levelDb) {
     return juce::jlimit(0.0f, 1.0f, juce::jmap(levelDb + kTiltDb[band], -46.0f, -10.0f, 0.0f, 1.0f));
 }
 
+// Where a compression reading sits along its meter: the first few dB, where a mix bus works, get the most room.
+// 1 dB is a fifth of the way, 4 dB over half, and the meter ends at kDeepestDb.
+float compressionShare(float reductionDb) {
+    constexpr float kKneeDb = 2;
+    return std::log1p(std::max(0.0f, reductionDb) / kKneeDb) / std::log1p(kDeepestDb / kKneeDb);
+}
+
 }  // namespace
 
 // ---- the panel ----
@@ -85,12 +92,18 @@ ParticleBusEditor::Body::Body(ParticleBusProcessor& owner)
     addAndMakeVisible(inputMeter);
     for (int band = 0; band < pbus::kBands; ++band) {
         auto meter = std::make_unique<view::TargetMeter>(view::TargetMeter::Shape::row, 0.0f, kDeepestDb, col::gr);
-        meter->ticks = {0, 3, 6, 9, 12};
+        meter->ticks = {0, 1, 2, 4, 8, 12};
+        meter->scale = compressionShare;
         meter->setTooltip("Compression in this band, in dB. If it misses its box, use the EQ or fix the mix.");
         addAndMakeVisible(*meter);
         reductionMeters.push_back(std::move(meter));
-        reductionTraces.push_back(std::make_unique<view::ReductionTrace>(view::bandColour(band)));
-        addAndMakeVisible(*reductionTraces.back());
+        auto trace = std::make_unique<view::LevelTrace>(view::bandColour(band));
+        trace->setTooltip(
+            "The band's level over the last four seconds against its compressor's threshold (THR).\n"
+            "Where it is filled in, the compressor turns the band down. With Band link up, the other\n"
+            "bands also pull it down.");
+        addAndMakeVisible(*trace);
+        levelTraces.push_back(std::move(trace));
     }
     limiterMeter.ticks = {0, 3, 6, 9, 12};
     limiterMeter.setTooltip("How much the limiter turns down, true-peak stage included.");
@@ -159,7 +172,7 @@ void ParticleBusEditor::Body::resized() {
     for (int band = pbus::kBands - 1; band >= 0; --band) {
         auto cell = area.removeFromTop(bandHeight).withTrimmedTop(20).expanded(2, 0);
         reductionMeters[static_cast<size_t>(band)]->setBounds(cell.removeFromTop(40));
-        reductionTraces[static_cast<size_t>(band)]->setBounds(cell.removeFromTop(38).reduced(3, 0));
+        levelTraces[static_cast<size_t>(band)]->setBounds(cell.removeFromTop(38).reduced(3, 0));
     }
 
     area = inside(limiterSection);
@@ -398,7 +411,9 @@ void ParticleBusEditor::updateAmountAndReduction() {
         meter.setTarget(value((prefix + "from").toRawUTF8()), value((prefix + "to").toRawUTF8()));
         meter.setSignal(on && input_.peak > kQuietDb);
         meter.set(motion.shown, motion.peak);
-        body_.reductionTraces[i]->push(on ? reductionDb : 0);
+        auto& trace = *body_.levelTraces[i];
+        trace.push(levelDb - value((juce::String(pbus::kBandNames[band]) + "_threshold").toRawUTF8()));
+        trace.setAlpha(on ? 1.0f : 0.4f);
         body_.reductionPeakDb[i] = motion.peak;
         bands[i] = {levelShare(band, levelDb), motion.shown};
     }

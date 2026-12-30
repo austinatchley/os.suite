@@ -49,7 +49,9 @@ To listen:
    says how far off you are.
 3. Switch on **MATCH LOUDNESS** and let about 20 seconds play with Amount on, and again with it off. From then on,
    **AMOUNT ON/OFF** is a fair before and after. Without matching, the louder one nearly always seems better.
-4. Set **Amount** by ear. If a compression meter misses its box, use the tone knobs or fix the mix.
+4. Set **Amount** by ear. If a compression meter misses its box, use the tone knobs or fix the mix. Under each meter,
+   a chart shows the band's level against its threshold (the dashed line): where it is filled in, its compressor
+   turns it down. Drum Bus also turns each band down with the others.
 5. **TUNING** opens a table with every value the preset sets.
    **A** and **B** hold two complete settings to compare. Both are saved with the project.
 6. Switch the matching **off** and export as **32-bit float**. Peaks above 0 dBFS then survive.

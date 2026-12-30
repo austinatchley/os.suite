@@ -19,6 +19,8 @@ public:
     }
 
     std::vector<float> ticks;
+    // Where a value sits along the track, 0 to 1. Unset: evenly from lowest to highest.
+    float (*scale)(float) = nullptr;
 
     void set(float shown, float peak) {
         const auto before = segments();
@@ -59,7 +61,9 @@ private:
             return area.withTrimmedBottom(kScaleHeight).reduced(6, 7);
         return area.withTrimmedLeft(kScaleWidth).reduced(8, 6);
     }
-    float share(float value) const { return juce::jlimit(0.0f, 1.0f, (value - lowest_) / (highest_ - lowest_)); }
+    float share(float value) const {
+        return juce::jlimit(0.0f, 1.0f, scale != nullptr ? scale(value) : (value - lowest_) / (highest_ - lowest_));
+    }
 
     // The part of the track from share `from` to share `to`
     juce::Rectangle<float> part(juce::Rectangle<float> track, float from, float to) const {
