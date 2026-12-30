@@ -1,0 +1,18 @@
+{
+  "_doc": "Issue #42: main-stage smoothers that catch transient onsets, against the default 3-pole cascade and no smoother. Run with --base presets/recommended.json --iso at --over 2, 4 and 7.",
+  "smoother": [
+    {"type": "cascade", "order": 3},
+    "none",
+    {"type": "cascade_adaptive", "order": 3, "margin_db": 0.25, "scale_db": 0.25},
+    {"type": "cascade_adaptive", "order": 3, "margin_db": 0, "scale_db": 0.1},
+    {"type": "cascade_adaptive", "order": 3, "margin_db": 0, "scale_db": 0.03},
+    {"type": "cascade_capped", "order": 3, "max_lag_db": 2, "knee_db": 0.5},
+    {"type": "cascade_capped", "order": 3, "max_lag_db": 1, "knee_db": 0.5},
+    {"type": "cascade_capped", "order": 3, "max_lag_db": 0.5, "knee_db": 0.5},
+    {"type": "cascade_capped", "order": 3, "max_lag_db": 0.25, "knee_db": 0.25},
+    {"type": "cascade_asym", "order": 3, "attack_ms": 0.2},
+    {"type": "cascade_asym", "order": 3, "attack_ms": 0.1},
+    {"type": "cascade_asym", "order": 3, "attack_ms": 0.05},
+    {"type": "cascade_asym", "order": 3, "attack_ms": 0.02}
+  ]
+}

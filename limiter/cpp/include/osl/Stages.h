@@ -17,7 +17,8 @@ using Detector = std::variant<PeakDetector, TruePeakDetector, SlopePredictDetect
 using Linker = std::variant<DualMonoLink, FixedLink, CorrelationLink, MidWeightedLink>;
 using Window = std::variant<NoWindow, FixedWindow, NoteWindow, LowFrequencyTrackedWindow>;
 using Release = std::variant<OnePoleRelease, DualRelease, CrestRelease>;
-using Smoother = std::variant<NoSmoother, CascadeSmoother, SlewJerkSmoother, RaisedCosineSmoother, SmoothstepSmoother>;
+using Smoother = std::variant<NoSmoother, CascadeSmoother, SlewJerkSmoother, RaisedCosineSmoother, SmoothstepSmoother,
+                              AdaptiveCascadeSmoother, CappedCascadeSmoother, AsymmetricCascadeSmoother>;
 using TruePeakStage = std::variant<NoTruePeakStage, HardClipStage, LookaheadHannStage, SoftClipStage>;
 
 // Puts the component called `name` into `stage`. Throws if the slot has none by that name.

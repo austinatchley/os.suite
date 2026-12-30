@@ -303,12 +303,23 @@ inline double imageWander(const Stereo& reductionDb) {
     return count ? sum / static_cast<double>(count) : 0.0;
 }
 
+// The value below which `percent` % of the values lie (nearest rank). 0 for no values.
+inline double percentile(std::vector<double> values, double percent) {
+    if (values.empty())
+        return 0.0;
+    const auto rank = static_cast<size_t>(std::ceil(percent / 100 * static_cast<double>(values.size())));
+    const auto at = values.begin() + static_cast<std::ptrdiff_t>(std::clamp<size_t>(rank, 1, values.size()) - 1);
+    std::nth_element(values.begin(), at, values.end());
+    return *at;
+}
+
 // ---- everything together ----
 
 // The engine's gain reduction per sample (dB), lined up with the output.
 struct Traces {
     Stereo reductionDb;    // stage 1
     Signal tpReductionDb;  // TP stage
+    Stereo envelopeDb;     // what stage 1's smoother was asked for; empty if not recorded
     int latency = 0;
     double cpuSeconds = 0;
 };
@@ -334,6 +345,25 @@ inline void measureReduction(const Traces& traces, double fs, Metrics& metrics) 
             ++tpActive;
     }
     const double samples = static_cast<double>(std::max<size_t>(1, total.size()));
+    // Issue #42: how much of all the limiting the TP stage does, and its large reductions without the rarest
+    double stageSum = 0, tpSum = 0;
+    std::vector<double> tpSorted(traces.tpReductionDb.begin(), traces.tpReductionDb.end());
+    for (int64_t i = 0; i < traces.tpReductionDb.size(); ++i) {
+        stageSum += std::max(traces.reductionDb.left[i], traces.reductionDb.right[i]);
+        tpSum += traces.tpReductionDb[i];
+    }
+    metrics["tp_share"] = stageSum + tpSum > 0 ? tpSum / (stageSum + tpSum) : 0.0;
+    metrics["tp_gr_p999"] = percentile(std::move(tpSorted), 99.9);
+    // The smoother's lag: how far stage 1 trails what the release stage asks for
+    if (traces.envelopeDb.left.size() == traces.reductionDb.left.size()) {
+        std::vector<double> lag;
+        lag.reserve(static_cast<size_t>(traces.reductionDb.left.size()));
+        for (int64_t i = 0; i < traces.reductionDb.left.size(); ++i)
+            lag.push_back(std::max(traces.envelopeDb.left[i] - traces.reductionDb.left[i],
+                                   traces.envelopeDb.right[i] - traces.reductionDb.right[i]));
+        metrics["lag_max"] = lag.empty() ? 0.0 : *std::max_element(lag.begin(), lag.end());
+        metrics["lag_p99"] = percentile(std::move(lag), 99);
+    }
     metrics["gr_max"] = highest;
     metrics["gr_mean_active"] = active ? activeSum / static_cast<double>(active) : 0.0;
     metrics["tp_gr_max"] = tpHighest;

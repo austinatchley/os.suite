@@ -93,6 +93,8 @@ public:
     double lastWindowMs() const { return last(block_.windowMs); }
     // Gain reduction (dB) of the last processed block, per sample.
     const double* grTrace(int ch) const { return block_.reductionDb[ch].data(); }
+    // What the release stage asked the smoother for, per sample: grTrace() trails it by the smoother's lag.
+    const double* envelopeTrace(int ch) const { return block_.envelopeDb[ch].data(); }
     const double* tpGrTrace() const { return block_.tpReductionDb.data(); }
 
 #ifdef OSL_PROFILE_SLOTS  // osl_cpubench only: time spent in each part of process()
