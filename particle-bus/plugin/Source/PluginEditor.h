@@ -8,7 +8,7 @@
 #include "ui/Widgets.h"
 #include "view/AmountDial.h"
 #include "view/Motion.h"
-#include "view/ReductionTrace.h"
+#include "view/LevelTrace.h"
 #include "view/TargetMeter.h"
 #include "view/TuningTable.h"
 
@@ -57,7 +57,7 @@ private:
         view::AmountDial amount;
         juce::TextButton amountKey{"AMOUNT ON"}, matchKey{"MATCH LOUDNESS"};
         std::vector<std::unique_ptr<view::TargetMeter>> reductionMeters;  // low, mid, high
-        std::vector<std::unique_ptr<view::ReductionTrace>> reductionTraces;
+        std::vector<std::unique_ptr<view::LevelTrace>> levelTraces;
         juce::TextButton centreKey{"FROM CENTRE"};
         juce::TextButton limiterKey{"OFF"};
         ui::Knob drive{"DRIVE"}, ceiling{"CEILING"}, character{"CHARACTER"};
