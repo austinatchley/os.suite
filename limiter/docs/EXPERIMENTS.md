@@ -253,3 +253,51 @@ Character 50:
 - **Gains at every Character:** HF gain modulation improves by 1.5–2.9 dB, and the TP stage works less.
 
 **Result.** `raise_db` isn't a useful punch knob on mixes: it mostly trades loudness and LF stability for HF stability. The default is kept. The one setting with a case is Character 100 at `raise_db` 0.5–1.0, a small punch gain on mixes for 0.1–0.5 dB of loudness. Austin listened to it (loudness-matched renders of the corpus at Character 100, 1.3 vs 0.75) and **kept 1.3**. Settled: `raise_db` stays as it is at every Character.
+
+## 9. Catching transient onsets in the main stage (issue #42): measured, `cascade_capped` goes to listening
+
+§7 judged the adaptive attack at 2 dB over, by how often the TP stage works. At higher drive the TP stage's *largest* reductions grow with the overshoot: at 7 dB over it took 5.5–7 dB on every mix, mostly because the smoother lags (issue #42 has the split). Austin doesn't like the sound of TP limiting, so this round judges by how much the TP stage does.
+
+Three opt-in smoothers in `cpp/include/osl/stages/Smoothers.h`, each the 3-pole cascade and bit-identical to it with its own setting off (`cpp/tests/test_smoothers.cpp`):
+
+- `cascade_adaptive`: §7's law, tau' = tau / (1 + (lag − `margin_db`) / `scale_db`), floored at `tau_min_ms` (0.02).
+- `cascade_capped`: the output may trail what the release stage asks for by at most `max_lag_db`, joined by a soft maximum `knee_db` wide; the poles then continue from the output.
+- `cascade_asym`: a separate `attack_ms` for rising GR.
+
+`osl_bench` now reports `tp_share` (the TP stage's part of all gain reduction, in dB·s), `tp_gr_p999` and the smoother's lag (`lag_max`, `lag_p99`).
+
+**Run.** `grids/issue42.json` on `presets/recommended.json`, `--iso`, `--over` 2, 4 and 7, Character 0, 30, 50 and 100, on the synthetic corpus plus four real mixes (the site's dry band, drums, EDM and song clips, kept out of the repository). `python tools/issue42_summary.py OUT` prints the tables. The TP columns are means over the mixes; the others are means over every musical signal, and the worst probe for sub_imd.
+
+Character 50 (Character 30 and 100 follow the same pattern):
+
+| over | variant | TP GR max | tp_share | drive | punch | gmod_lf | gmod_hf | sub_imd | smpte_imd |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | default (cascade 3) | 3.82 | 0.04 | 0 | -1.04 | -17.73 | -35.61 | -52.91 | -61.38 |
+| 4 | none (instant attack) | 1.25 | 0.02 | -0.00 | -1.06 | -17.15 | -34.66 | -40.37 | -59.86 |
+| 4 | adaptive, margin 0, scale 0.03 | 2.33 | 0.03 | 0.00 | -1.05 | -16.99 | -34.72 | -45.21 | -63.87 |
+| 4 | asym, attack 0.02 ms | 2.32 | 0.03 | 0.00 | -1.04 | -16.98 | -34.41 | -41.51 | -67.52 |
+| 4 | capped 0.5 dB | 1.67 | 0.02 | 0.00 | -1.05 | -17.11 | -35.26 | -48.09 | -63.41 |
+| 4 | **capped 1 dB** | **2.11** | 0.03 | 0.00 | -1.05 | -17.47 | -35.27 | **-52.91** | -61.38 |
+| 7 | default (cascade 3) | 5.99 | 0.03 | 0 | -1.96 | -11.44 | -32.27 | -52.91 | -61.38 |
+| 7 | none (instant attack) | 1.48 | 0.01 | -0.08 | -2.00 | -11.10 | -30.49 | -40.37 | -59.86 |
+| 7 | adaptive, margin 0, scale 0.03 | 3.60 | 0.02 | 0.03 | -1.98 | -10.81 | -30.61 | -45.21 | -63.87 |
+| 7 | capped 0.5 dB | 1.81 | 0.02 | 0.00 | -1.97 | -10.96 | -31.03 | -48.09 | -63.41 |
+| 7 | **capped 1 dB** | **2.31** | 0.02 | -0.00 | -1.97 | -11.21 | -31.07 | **-52.91** | -61.38 |
+
+TP GR max with `cascade_capped` at 1 dB, against the default:
+
+| over | Character 30 | Character 50 | Character 100 |
+|---|---|---|---|
+| 2 | 2.10 → 1.90 | 2.13 → 1.80 | 2.15 → 1.80 |
+| 4 | 3.75 → 2.38 | 3.82 → 2.11 | 4.13 → 2.12 |
+| 7 | 5.81 → 2.65 | 5.99 → 2.31 | 7.02 → 2.31 |
+
+What it shows:
+
+- **The lag cap works as designed.** The TP stage's largest reduction falls to about `max_lag_db` plus `raise_db` plus inter-sample peaks. At 0.25–0.5 dB it comes within 0.2–0.4 dB of no smoother at all.
+- **Below 1 dB the cap costs the sub.** At 0.25 and 0.5 dB, the 41 Hz probe's 1 kHz sideband (`sub_imd`) rises by 3.6–6.5 dB at Character 0–50: the cap then follows single bass cycles, which the cascade was there to smooth. At 1 dB, every probe is identical to the default.
+- **The adaptive and asymmetric cascades are weaker.** At settings strong enough to matter (scale 0.03 dB, attack 0.02 ms), they cut the TP stage's peak by about 40% and cost 8–11 dB of `sub_imd`, because they speed up on every rise, bass included. `cascade_asym` at 0.02 ms also needed +0.99 dB of drive in one run (7 over, Character 50), which looks like a loudness-search miss. Neither goes further.
+- **`tp_share` barely moves** (0.03 → 0.02 at 7 over, Character 50). Most of the TP stage's summed work is `raise_db`, the deliberate hand-off settled in §8. Only the large reductions are smoother lag. The issue's "halve `tp_share`" is out of reach without reopening `raise_db`.
+- **Costs at 1 dB:** `gmod_hf` is 0.4–1.2 dB worse at 4 and 7 over (the TP stage's work moves into stage 1's gain). `gmod_lf` moves by up to ±1.1 dB, and punch is within 0.01 at Character 30–50 and 0.06 at Character 100. The ceiling holds everywhere (`tp_worst` -0.65), and drive moves by at most 0.13 dB.
+
+**Result.** Against issue #42's proposed bar, `cascade_capped` at `max_lag_db` 1 meets the TP-max target at 7 dB over (−54 to −67%). It doesn't quite meet it at 4 dB over (−37 to −49%), and it doesn't meet the `tp_share` target. It is the only option that leaves the bass probes untouched. It goes to listening, because the sound of the TP stage is the question and the metrics can't answer it. The other two are kept as opt-in components for comparison, as §2's LF path was.
