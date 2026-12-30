@@ -38,8 +38,8 @@ public:
     float fitToScreen(int width, int height) {
         shownWidth_ = 0;
         const auto& desktop = juce::Desktop::getInstance();
-        const auto* display = desktop.getDisplays().getDisplayForPoint(juce::Desktop::getMousePosition());
-        return display == nullptr ? get() : fitted(get(), width, height, display->userArea);
+        const auto* display = desktop.getDisplays().getDisplayForPoint(juce::Desktop::getMousePosition().toFloat());
+        return display == nullptr ? get() : fitted(get(), width, height, display->userBounds.toNearestInt());
     }
 
     // The window has the size from fitToScreen(): from now on, a new one is the user's.

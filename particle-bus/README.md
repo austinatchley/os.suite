@@ -37,7 +37,7 @@ cmake -S plugin -B plugin/build
 cmake --build plugin/build --config Release
 ```
 
-JUCE 8.0.4 is fetched by the first command. The plugin ends up in `plugin/build/ParticleBus_artefacts/Release`.
+JUCE 9.0.7 is fetched by the first command. The plugin ends up in `plugin/build/ParticleBus_artefacts/Release`.
 On macOS it runs on Apple Silicon and Intel, from macOS 11. Pass `-DCMAKE_OSX_ARCHITECTURES=arm64` for a quicker build on
 your own Mac. Finished versions are under [Releases](https://github.com/austinatchley/os.suite/releases).
 

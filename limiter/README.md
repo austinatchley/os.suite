@@ -47,7 +47,7 @@ cpp/tools/           osl_render: offline renderer (parity, CPU, batch renders); 
 fixtures/            frozen inputs and stored results: corpus/ (synthetic corpus, WAV + manifest), expected/ (bench
                      results), analysis/ (clips with their metric values), reference/ (render fingerprints)
 cpp/tests/           C++ tests (doctest): block-size invariance, zero allocations, automation fuzz, latency, bad settings
-plugin/              JUCE 8 plugin (VST3/AU/Standalone), osl_host_render (renders through the real binary), osl_shootout,
+plugin/              JUCE 9 plugin (VST3/AU/Standalone), osl_host_render (renders through the real binary), osl_shootout,
                      osl_ui_snapshot (plays a file through the processor and renders the editor to PNG)
 listening/           listen.py opens the blind listening test: favourites, MUSHRA-style rating, ABX; loudness-matched
 tests/               pytest harness driving the built binaries: properties, stored-render parity, plugin parity,

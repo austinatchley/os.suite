@@ -9,6 +9,7 @@
 #include "../Source/PluginEditor.h"
 #include "osl/offline/AudioFile.h"
 #include "tests/Drawing.h"
+#include "tests/Editor.h"
 
 namespace {
 
@@ -181,7 +182,7 @@ void testStateKeepsBothSlots() {
 }
 
 int widthOfNewWindow(ParticleBusProcessor& processor, bool withTuning = false) {
-    const std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditorIfNeeded());
+    const hosting::OpenEditor editor(processor);
     if (withTuning)
         dynamic_cast<ParticleBusEditor&>(*editor).showTuning(true);
     return editor->getWidth();
@@ -192,7 +193,7 @@ void testWindowSize() {
     juce::MemoryBlock normal, small;
     saved.getStateInformation(normal);
     {
-        const std::unique_ptr<juce::AudioProcessorEditor> editor(saved.createEditorIfNeeded());
+        const hosting::OpenEditor editor(saved);
         editor->setSize(879, 393);
         dynamic_cast<ParticleBusEditor&>(*editor).showTuning(true);
         saved.getStateInformation(small);
@@ -208,7 +209,7 @@ void testWindowSize() {
 
     loaded.windowScale.set(2);  // may not fit this screen
     {
-        const std::unique_ptr<juce::AudioProcessorEditor> editor(loaded.createEditorIfNeeded());
+        const hosting::OpenEditor editor(loaded);
         auto& panel = dynamic_cast<ParticleBusEditor&>(*editor);
         const int width = editor->getWidth();
         editor->setSize(width - 1, editor->getHeight());  // as DAWs do, to keep the shape in whole pixels

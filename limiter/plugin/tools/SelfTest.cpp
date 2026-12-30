@@ -2,6 +2,7 @@
 #include "../Source/PluginEditor.h"
 #include "../Source/PluginProcessor.h"
 #include "tests/Drawing.h"
+#include "tests/Editor.h"
 
 // After the plugin: on Windows, doctest brings in windows.h, whose Rectangle clashes with JUCE's
 #define DOCTEST_CONFIG_IMPLEMENT
@@ -475,7 +476,7 @@ TEST_CASE("switching bypass on a low note doesn't click") {
 
 namespace {
 int widthOfNewWindow(OsLimiterProcessor& processor) {
-    return std::unique_ptr<juce::AudioProcessorEditor>(processor.createEditorIfNeeded())->getWidth();
+    return hosting::OpenEditor(processor)->getWidth();
 }
 }  // namespace
 
@@ -483,7 +484,7 @@ TEST_CASE("the window size is saved with the session") {
     OsLimiterProcessor saved;
     const auto normal = saveState(saved);
     {
-        const std::unique_ptr<juce::AudioProcessorEditor> editor(saved.createEditorIfNeeded());
+        const hosting::OpenEditor editor(saved);
         editor->setSize(784, 416);
         loadState(saved, normal);  // an open window keeps its size
     }
@@ -516,7 +517,7 @@ TEST_CASE("a window that doesn't fit the screen is reduced, but the size it had 
 
     OsLimiterProcessor processor;
     processor.windowScale.set(2.f);
-    const std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditorIfNeeded());
+    const hosting::OpenEditor editor(processor);
     CHECK(processor.windowScale.get() == 2.f);
     editor->setSize(editor->getWidth() - 1, editor->getHeight());  // as DAWs do, to keep the shape in whole pixels
     CHECK(processor.windowScale.get() == 2.f);
