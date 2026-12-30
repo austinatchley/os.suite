@@ -35,8 +35,13 @@ juce::AudioBuffer<float> readFile(const juce::File& file, double& sampleRate) {
 
 void writeFile(const juce::File& file, const juce::AudioBuffer<float>& audio, double sampleRate) {
     file.deleteFile();
-    const std::unique_ptr<juce::AudioFormatWriter> writer(
-        juce::WavAudioFormat().createWriterFor(new juce::FileOutputStream(file), sampleRate, 2, 32, {}, 0));
+    std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::FileOutputStream>(file);
+    const auto options = juce::AudioFormatWriterOptions{}
+                             .withSampleRate(sampleRate)
+                             .withNumChannels(2)
+                             .withBitsPerSample(32)
+                             .withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint);
+    const std::unique_ptr<juce::AudioFormatWriter> writer(juce::WavAudioFormat().createWriterFor(stream, options));
     if (!writer)
         throw std::runtime_error(("cannot write " + file.getFullPathName()).toStdString());
     writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples());

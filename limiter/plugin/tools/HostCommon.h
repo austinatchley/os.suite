@@ -14,7 +14,7 @@ constexpr int kBlockSize = 512;
 class PluginFile {
 public:
     explicit PluginFile(const juce::String& path) {
-        formats_.addDefaultFormats();
+        juce::addDefaultFormatsToManager(formats_);
         for (auto* format : formats_.getFormats())
             if (found_.isEmpty() && format->fileMightContainThisPluginType(path))
                 format->findAllTypesForFile(found_, path);
