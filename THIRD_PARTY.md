@@ -7,7 +7,7 @@ there. It uses the following, each under its own licence.
 
 | What | Licence |
 |---|---|
-| [JUCE 8.0.18](https://github.com/juce-framework/JUCE/tree/8.0.18-security), downloaded by the build | AGPLv3, or JUCE's commercial licence. We use it under the AGPLv3 |
+| [JUCE 9.0.7](https://github.com/juce-framework/JUCE/tree/9.0.7), downloaded by the build | AGPLv3, or JUCE's commercial licence. We use it under the AGPLv3 |
 | VST3 SDK by Steinberg, included in JUCE | MIT. Its notice is in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) |
 | Other libraries included in JUCE | Their full notices are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) |
 | [Inter](https://github.com/rsms/inter) | [SIL Open Font License 1.1](shared/fonts/Inter-OFL.txt) |

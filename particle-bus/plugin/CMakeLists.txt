@@ -1,5 +1,5 @@
 # Build:  cmake -S plugin -B plugin/build && cmake --build plugin/build --config Release
-# JUCE 8.0.18 is fetched unless -DJUCE_DIR=/path/to/JUCE is given.
+# JUCE 9.0.7 is fetched unless -DJUCE_DIR=/path/to/JUCE is given.
 cmake_minimum_required(VERSION 3.22)
 include(${CMAKE_CURRENT_LIST_DIR}/../../shared/Platforms.cmake)
 project(ParticleBus VERSION 0.1.0)
@@ -13,7 +13,7 @@ include(FetchContent)
 if(JUCE_DIR)
   add_subdirectory(${JUCE_DIR} ${CMAKE_BINARY_DIR}/JUCE)
 else()
-  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.18-security GIT_SHALLOW ON)
+  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW ON)
   FetchContent_MakeAvailable(JUCE)
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../limiter/cpp/Engine.cmake)

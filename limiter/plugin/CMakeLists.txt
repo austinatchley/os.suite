@@ -15,7 +15,7 @@ if(JUCE_DIR)
   add_subdirectory(${JUCE_DIR} ${CMAKE_BINARY_DIR}/JUCE)
 else()
   include(FetchContent)
-  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.18-security GIT_SHALLOW ON)
+  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW ON)
   FetchContent_MakeAvailable(JUCE)
 endif()
 
