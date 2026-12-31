@@ -34,7 +34,9 @@ struct EngineChoice {
 const std::vector<EngineChoice> kSmoothers{{"Cascade 3 (C2)", "cascade", "order", 3},
                                            {"Cascade 2 (C1)", "cascade", "order", 2},
                                            {"Smoothstep", "smoothstep"},
-                                           {"Slew/Jerk", "slew_jerk"}};
+                                           {"Slew/Jerk", "slew_jerk"},
+                                           // Issue #42: the cascade, with its lag behind the peaks capped at 1 dB.
+                                           {"Capped lag (C2)", "cascade_capped", "order", 3}};
 const std::vector<EngineChoice> kReleases{{"One-pole", "one_pole"}, {"Dual", "dual"}, {"Crest", "crest"}};
 const std::vector<EngineChoice> kWindows{{"LF tracked", "lf_tracked"},
                                          {"None", "none"},
