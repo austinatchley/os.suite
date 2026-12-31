@@ -4,10 +4,9 @@ import re
 
 import numpy as np
 import pytest
-from scipy import signal
-
 import tpfir
 from binaries import ROOT
+from scipy import signal
 
 # The design solves a linear system, so its last digits depend on the maths library (1.8e-15 seen on macOS).
 # This is still about 240 dB below the filter's peak.

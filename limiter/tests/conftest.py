@@ -1,6 +1,5 @@
-import pytest
-
 import binaries
+import pytest
 
 
 def pytest_addoption(parser):

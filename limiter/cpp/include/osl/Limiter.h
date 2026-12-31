@@ -69,8 +69,12 @@ public:
     }
     // Change one numeric slot parameter, e.g. ("linker", "min", 0.3). To stay allocation-free it only changes
     // parameters that were set in the Config given to prepare(); others are left alone.
+    // An unknown slot is ignored too: throwing here would end the host's process.
     void setSlotParam(const char* slot, const char* name, double value) noexcept OSL_NONBLOCKING {
-        auto& params = config_.slot(slot)->params;
+        SlotConfig* const found = config_.findSlot(slot);
+        if (!found)
+            return;
+        auto& params = found->params;
         const auto it = params.find(name);
         if (it != params.end())
             it->second = value;

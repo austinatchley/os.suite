@@ -2,12 +2,11 @@
 import os
 import sys
 
+import engine
 import pytest
 
-import engine
-
 sys.path.insert(0, os.path.join(engine.ROOT, "kit"))
-import kit  # noqa: E402
+import kit
 
 CLEAN = ["low_mix=1", "mid_mix=1", "high_mix=1",
          "low_saturation=0", "mid_saturation=0", "high_saturation=0",
@@ -46,8 +45,10 @@ def test_recovers_the_crossovers(measure, low, high, low_tolerance):
 
 
 def test_recovers_makeup_ratio_and_width(measure):
-    readings = measure(*CLEAN, "mid_threshold=-25", "mid_ratio=2", "mid_makeup=8.5", "high_threshold=-18", "high_ratio=3.2")
-    slope = {band: (readings[f"{band}: gain at 0 dB"] - readings[f"{band}: gain at -10 dB"]) / 10 for band in kit.BAND_TONES}
+    readings = measure(*CLEAN, "mid_threshold=-25", "mid_ratio=2", "mid_makeup=8.5",
+                       "high_threshold=-18", "high_ratio=3.2")
+    slope = {band: (readings[f"{band}: gain at 0 dB"] - readings[f"{band}: gain at -10 dB"]) / 10
+             for band in kit.BAND_TONES}
     assert readings["mid: gain at -40 dB"] == pytest.approx(8.5, abs=0.15)
     assert slope["mid"] == pytest.approx(1 / 2.0 - 1, abs=0.04)   # the other bands leak a little
     assert slope["high"] == pytest.approx(1 / 3.2 - 1, abs=0.04)

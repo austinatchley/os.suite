@@ -17,7 +17,7 @@ inline Signal resamplePoly(const Signal& input, int up, int down) {
     // behind `padding` zeros, which line its centre up with an output sample.
     const std::vector<double> fir = resamplePolyFir(up, down);
     const int64_t taps = static_cast<int64_t>(fir.size());
-    const int64_t halfLength = 10 * std::max(up, down);
+    const int64_t halfLength = 10 * static_cast<int64_t>(std::max(up, down));
     const int64_t padding = down - halfLength % down;
     const int64_t skip = (halfLength + padding) / down;
 

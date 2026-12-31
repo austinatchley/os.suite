@@ -61,7 +61,10 @@ protected:
 
 // AL-1 'Timing'-like: hold = fraction * (period of a fixed note) * amount.
 struct NoteWindow : FixedWindow {
+    // A stage is a std::variant alternative, never reached through its base: its own name and doc are meant.
+    // cppcheck-suppress duplInheritedMember
     static constexpr const char* kName = "note";
+    // cppcheck-suppress duplInheritedMember
     static constexpr const char* kDoc = "Quarter-period of a note (AL-1 Timing style).";
 
     void prepare(double fs, int, double character, const SlotConfig& c) {

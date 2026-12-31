@@ -326,7 +326,7 @@ TEST_CASE("loudness matching holds the output at the input's loudness") {
         pbus::Settings settings = withLimiter();
         settings.limiterDriveDb = drive;
         settings.matchLoudness = 1;
-        const Audio input = noise(48000 * 8, 0.1f);
+        const Audio input = noise(size_t{48000} * 8, 0.1f);
         const Audio out = processed(input, settings);
         CAPTURE(drive);
         // Flat noise and its processed version weigh nearly the same: 1 dB is enough to catch a wrong gain
@@ -354,7 +354,7 @@ TEST_CASE("Amount off sounds like Amount 0, and each state remembers its matched
         double power = 0;
         for (size_t i = audio.left.size() - 4800; i < audio.left.size(); ++i)
             power += static_cast<double>(audio.left[i]) * static_cast<double>(audio.left[i]);
-        return 10 * std::log10(2 * power / 4800);
+        return 10 * std::log10(2 * power / 4800 + 1e-30);
     };
     CHECK(std::abs(lastTenthDb(on, 30) + 30) < 0.2);
     CHECK(std::abs(lastTenthDb(off, 0.5) + 30) < 0.2);

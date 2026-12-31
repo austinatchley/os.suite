@@ -21,7 +21,8 @@ def tool(program):
 
 
 def render_file(source, output, *settings, preset="Master"):
-    subprocess.run([tool("pbus_render"), source, output, "--preset", preset, *settings], check=True, capture_output=True)
+    subprocess.run([tool("pbus_render"), source, output, "--preset", preset, *settings],
+                   check=True, capture_output=True)
 
 
 def through_files(x, fs, process):

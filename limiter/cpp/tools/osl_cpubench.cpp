@@ -64,11 +64,13 @@ Options parseOptions(int argc, char** argv) {
 // Seconds per part of Limiter::process, best of all repetitions (each part separately).
 struct Timing {
     double total = 1e30;
-    double part[Limiter::kSlotTimes];
+    double part[Limiter::kSlotTimes]{};
 
     // Part 0 is the input gain; the slots follow in the order of the chain.
     double slot(const std::string& name) const {
         const auto found = std::find(std::begin(kSlots), std::end(kSlots), name);
+        if (found == std::end(kSlots))
+            throw std::runtime_error("no slot named " + name);
         return part[1 + (found - std::begin(kSlots))];
     }
 };

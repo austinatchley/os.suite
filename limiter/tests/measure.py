@@ -15,9 +15,8 @@ from fractions import Fraction
 import numpy as np
 import pyebur128
 import soundfile as sf
-from scipy import signal
-
 from binaries import ROOT, engine_tool
+from scipy import signal
 from signals import FS, faded, sine_squared_ramp
 
 CORPUS = os.path.join(ROOT, "fixtures", "corpus")
@@ -37,7 +36,8 @@ def db(x):
 
 def load_fixtures(directory=CORPUS):
     """The frozen corpus (fixtures/corpus): name -> (x [n, 2], meta)."""
-    man = json.load(open(os.path.join(directory, "manifest.json")))
+    with open(os.path.join(directory, "manifest.json")) as f:
+        man = json.load(f)
     items = {}
     for name, m in man["items"].items():
         x, fs = sf.read(os.path.join(directory, m["file"]), always_2d=True)
@@ -95,7 +95,7 @@ def run(*command):
 def in_parallel(function, jobs):
     """[function(job) for job in jobs], in threads: the work is in other processes and in numpy.
     The workers of pytest-xdist share the CPUs."""
-    workers = int(os.environ.get("PYTEST_XDIST_WORKER_COUNT", 1))
+    workers = int(os.environ.get("PYTEST_XDIST_WORKER_COUNT", "1"))
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // workers)) as pool:
         return list(pool.map(function, jobs))
 
@@ -209,7 +209,7 @@ def fingerprint(y):
     if y.ndim == 1:
         y = y[:, None]
     s = np.stack([_signs(len(y), k) for k in range(K_PROJ)])          # [K, n]
-    return {"n": int(len(y)), "energy": [float(v) for v in (y ** 2).sum(axis=0)],
+    return {"n": len(y), "energy": [float(v) for v in (y ** 2).sum(axis=0)],
             "proj": (s @ y).T.tolist()}                                  # [channels][K]
 
 
@@ -218,5 +218,5 @@ def null_db(y, fp):
     got = fingerprint(y)
     if got["n"] != fp["n"] or len(got["proj"]) != len(fp["proj"]):
         return float("inf")
-    d2 = sum(np.mean((np.array(a) - np.array(b)) ** 2) for a, b in zip(got["proj"], fp["proj"]))
+    d2 = sum(np.mean((np.array(a) - np.array(b)) ** 2) for a, b in zip(got["proj"], fp["proj"], strict=True))
     return float(10 * np.log10(d2 / max(sum(fp["energy"]), 1e-300) + 1e-300))

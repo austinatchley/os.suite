@@ -70,12 +70,12 @@ inline float decodeSample(const char* bytes, const SampleFormat& format) {
     for (int i = 0; i < count; ++i)
         little[i] = static_cast<uint8_t>(bytes[format.bigEndian ? count - 1 - i : i]);
     if (format.isFloat && format.bits == 32) {
-        float value;
+        float value = 0;
         std::memcpy(&value, little, 4);
         return value;
     }
     if (format.isFloat) {
-        double value;
+        double value = 0;
         std::memcpy(&value, little, 8);
         return static_cast<float>(value);
     }

@@ -9,10 +9,9 @@ import glob
 import json
 import os
 
+import measure as M
 import numpy as np
 import soundfile as sf
-
-import measure as M
 from binaries import ROOT, plugin_tool, plugin_vst3
 from signals import stereo, times
 

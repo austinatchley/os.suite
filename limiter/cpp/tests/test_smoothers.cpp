@@ -5,7 +5,7 @@ namespace {
 
 struct Run {
     test::Audio audio;
-    double tpGrMax;
+    double tpGrMax = 0;
 };
 
 Run render(const std::vector<std::string>& settings, const test::Audio& input) {
@@ -73,7 +73,8 @@ TEST_CASE("switched on, the issue #42 smoothers leave the TP stage less to do") 
 
 TEST_CASE("the capped cascade's soft maximum is continuous and never below either input") {
     for (const double knee : {0.0, 0.5, 2.0})
-        for (double a = -3; a <= 3; a += 0.25) {
+        for (int step = -12; step <= 12; ++step) {
+            const double a = 0.25 * step;
             const double value = osl::CappedCascadeSmoother::softMax(a, 0, knee);
             CHECK(value >= std::max(a, 0.0));
             CHECK(value <= std::max(a, 0.0) + knee / 4 + 1e-12);

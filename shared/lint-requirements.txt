@@ -1,0 +1,6 @@
+# The linters shared/lint.sh runs, at the versions CI uses (cppcheck comes from the system's packages).
+ruff==0.17.8
+codespell==2.4.3
+shellcheck-py==0.12.0.1
+actionlint-py==1.7.12.25
+clang-tidy==23.1.8

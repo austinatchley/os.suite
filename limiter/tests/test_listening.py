@@ -6,9 +6,8 @@ import urllib.parse
 import urllib.request
 from http.server import ThreadingHTTPServer
 
-import pytest
-
 import listen
+import pytest
 
 
 @pytest.fixture
@@ -45,12 +44,13 @@ def code(f, *a, **k):
 
 
 def test_lists_and_serves_a_set(run):
-    d, base = run
+    _, base = run
     (s,) = json.loads(get(base + "/api/sets"))
     assert (s["title"], s["variants"], s["trials"], s["answered"]) == ("runs/my-run", 2, 1, False)
     q = "?" + urllib.parse.urlencode({"set": s["id"]})
     one = json.loads(get(base + "/api/set" + q))
-    assert (one["variants"], one["names"], one["note"], one["results"]) == (["a", "b"], ["song.wav"], "Which one?", None)
+    assert (one["variants"], one["names"], one["note"], one["results"]) == \
+        (["a", "b"], ["song.wav"], "Which one?", None)
     assert get(base + "/audio" + q + "&v=b&n=song.wav") == b"RIFFb"
     assert b"<title>" in get(base + "/")
 

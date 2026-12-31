@@ -1,10 +1,9 @@
 """Invariants of the limiter, checked on renders of the C++ engine."""
 import itertools
 
+import measure as M
 import numpy as np
 import pytest
-
-import measure as M
 from measure import CEILING_DB, FS, render, render_with_traces, true_peak_4x_db, true_peak_ref_db
 from signals import faded, sine, sine_squared_ramp, stereo, times
 

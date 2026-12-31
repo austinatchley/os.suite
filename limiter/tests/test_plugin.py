@@ -3,10 +3,9 @@ parameters must select the same engine settings.
 """
 import subprocess
 
+import measure as M
 import numpy as np
 import pytest
-
-import measure as M
 from binaries import plugin_tool, plugin_vst3
 
 CASES = [  # plugin parameters, the same as engine settings on top of the plugin's defaults
@@ -65,5 +64,6 @@ def test_output_and_gain_match_only_change_level(parameters, change_db, render_p
 
 def test_presets_ab_state_and_output_stage():
     """plugin/tools/SelfTest.cpp, on the real processor."""
-    result = subprocess.run([plugin_tool("osl_plugin_selftest")], capture_output=True, text=True, timeout=120)
+    result = subprocess.run([plugin_tool("osl_plugin_selftest")], capture_output=True, text=True, timeout=120,
+                            check=False)
     assert result.returncode == 0, result.stdout + result.stderr

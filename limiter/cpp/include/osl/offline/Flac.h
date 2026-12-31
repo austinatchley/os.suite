@@ -7,8 +7,8 @@ namespace osl {
 namespace detail {
 
 struct BitReader {
-    const uint8_t* bytes;
-    size_t size;
+    const uint8_t* bytes = nullptr;
+    size_t size = 0;
     size_t position = 0;  // in bits
 
     uint64_t bits(int count) {

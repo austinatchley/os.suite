@@ -22,7 +22,7 @@ inline std::string environmentVariable(const char* name) {
     std::free(value);
     return out;
 #else
-    const char* value = std::getenv(name);
+    const char* value = std::getenv(name);  // NOLINT(concurrency-mt-unsafe): the tools read it on one thread
     return value ? value : "";
 #endif
 }
