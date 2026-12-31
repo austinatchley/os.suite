@@ -1,7 +1,7 @@
 # Build:  cmake -B build -DJUCE_DIR=/path/to/JUCE -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 cmake_minimum_required(VERSION 3.22)
 include(${CMAKE_CURRENT_LIST_DIR}/../../shared/Platforms.cmake)
-project(OsLimiter VERSION 0.2.0)
+project(OsLimiter VERSION 0.3.0)
 set(CMAKE_CXX_STANDARD 17)
 set(JUCE_DIR "" CACHE PATH "Path to a JUCE checkout (8.x)")
 # OSL_SANITIZE: AddressSanitizer + UndefinedBehaviorSanitizer on everything, JUCE included (#12), for the

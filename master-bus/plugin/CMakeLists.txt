@@ -2,7 +2,7 @@
 # JUCE 9.0.7 is fetched unless -DJUCE_DIR=/path/to/JUCE is given.
 cmake_minimum_required(VERSION 3.22)
 include(${CMAKE_CURRENT_LIST_DIR}/../../shared/Platforms.cmake)
-project(MasterBus VERSION 0.1.0)
+project(MasterBus VERSION 0.2.0)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
