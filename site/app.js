@@ -232,7 +232,7 @@ function drawDots(results) {
 // ---- the player: three versions in sync, at equal loudness ----
 
 function setUpPlayer(tracks) {
-  const versions = [["bypass", "bypass"], ["bus", "particle-bus"], ["limiter", "+ limiter"]];
+  const versions = [["bypass", "bypass"], ["bus", "master-bus"], ["limiter", "+ limiter"]];
   let track = tracks[0], version = "bypass", context, playing = null, position = 0, request = 0;
   const loaded = {};
   const strip = $("strip"), seek = $("seek");

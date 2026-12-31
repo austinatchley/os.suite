@@ -1,0 +1,52 @@
+# Build:  cmake -S plugin -B plugin/build && cmake --build plugin/build --config Release
+# JUCE 9.0.7 is fetched unless -DJUCE_DIR=/path/to/JUCE is given.
+cmake_minimum_required(VERSION 3.22)
+include(${CMAKE_CURRENT_LIST_DIR}/../../shared/Platforms.cmake)
+project(MasterBus VERSION 0.2.0)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(JUCE_DIR "" CACHE PATH "Path to a JUCE checkout (8.x)")
+include(FetchContent)
+if(JUCE_DIR)
+  add_subdirectory(${JUCE_DIR} ${CMAKE_BINARY_DIR}/JUCE)
+else()
+  FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW ON)
+  FetchContent_MakeAvailable(JUCE)
+endif()
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../limiter/cpp/Engine.cmake)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../shared ${CMAKE_BINARY_DIR}/shared)
+
+set(PLUGIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginProcessor.cpp ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginEditor.cpp)
+set(PLUGIN_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/Source ${CMAKE_CURRENT_SOURCE_DIR}/../engine/include)
+
+juce_add_plugin(MasterBus
+  COMPANY_NAME "os.10"
+  BUNDLE_ID com.os10.osmasterbus
+  PLUGIN_MANUFACTURER_CODE Os10
+  PLUGIN_CODE Ospb
+  FORMATS VST3 AU Standalone
+  PRODUCT_NAME "os-master-bus"
+  PLUGIN_NAME "os.master-bus"
+  DESCRIPTION "Mix-bus processor with a final limiter"
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE
+  MICROPHONE_PERMISSION_ENABLED TRUE  # macOS: without it, the standalone app gets silence and no prompt
+  MICROPHONE_PERMISSION_TEXT "os.master-bus processes the audio from your input device."
+  COPY_PLUGIN_AFTER_BUILD FALSE)
+os_sign_bundles(MasterBus)
+target_sources(MasterBus PRIVATE ${PLUGIN_SOURCES})
+target_include_directories(MasterBus PRIVATE ${PLUGIN_INCLUDES})
+target_compile_definitions(MasterBus PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(MasterBus PRIVATE os_limiter os_shared_ui juce::juce_audio_utils
+  PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+
+# Checks the processor against the engine. With a file name it also draws the editor to a PNG.
+juce_add_console_app(mbus_plugin_tests PRODUCT_NAME "mbus_plugin_tests")
+target_sources(mbus_plugin_tests PRIVATE tests/PluginTests.cpp ${PLUGIN_SOURCES})
+target_include_directories(mbus_plugin_tests PRIVATE ${PLUGIN_INCLUDES})
+target_compile_definitions(mbus_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+  JUCE_STANDALONE_APPLICATION=1 JucePlugin_Name="os.master-bus" JucePlugin_VersionString="${PROJECT_VERSION}")
+target_link_libraries(mbus_plugin_tests PRIVATE os_limiter os_shared_ui juce::juce_audio_utils
+  PUBLIC juce::juce_recommended_config_flags)
