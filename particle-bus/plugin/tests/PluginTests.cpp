@@ -499,8 +499,14 @@ void testKeptPictures() {
         float scale;        // pixels per point
         int reach;
     };
-    // The last size puts edges between two pixels, and macOS may round them to the other one.
-    for (const auto& look : {Look{1172, 524, 1, drawing::kReach}, Look{1172, 524, 1.25f, drawing::kReach},
+    // At 125 % the parts sit between two pixels (the reduction meters start at 666 points, 832.5 pixels), as they
+    // do at the last size, and macOS may round their soft edges to the other one: 26 of 255 there after #41.
+#if JUCE_MAC
+    constexpr int kBetweenPixels = 1;
+#else
+    constexpr int kBetweenPixels = drawing::kReach;
+#endif
+    for (const auto& look : {Look{1172, 524, 1, drawing::kReach}, Look{1172, 524, 1.25f, kBetweenPixels},
                              Look{1172, 524, 2, drawing::kReach}, Look{1500, 671, 1.25f, 1}}) {
         Window window;
         auto& editor = *window.editor;
