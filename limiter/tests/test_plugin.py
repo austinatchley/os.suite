@@ -18,7 +18,9 @@ CASES = [  # plugin parameters, the same as engine settings on top of the plugin
     (["Stereo_Link=@1"], ["linker.min=1", "linker.max=1"]),
     (["Dev:_Release=@0.5"], ["release.type=dual"]),
     (["Dev:_Release=@1"], ["release.type=crest"]),
-    (["Dev:_Smoother=@0.6666667", "Character=80"], ["smoother.type=smoothstep", "character=0.8"]),
+    (["Dev:_Smoother=@0.5", "Character=80"], ["smoother.type=smoothstep", "character=0.8"]),
+    (["Dev:_Smoother=@1", "Character=30", "Input=6"],  # issue #42; a new type clears order, so set it again
+     ["smoother.type=cascade_capped", "smoother.order=3", "character=0.3", "input_gain_db=6"]),
     (["Dev:_Window=@0.3333333"], ["window.type=none"]),
     (["Dev:_Window=@1", "Character=20"], ["window.lf_path=1", "character=0.2"]),
     (["Dev:_Detector=@1"], ["detector.type=true_peak"]),                            # latency 45 samples at 48 kHz

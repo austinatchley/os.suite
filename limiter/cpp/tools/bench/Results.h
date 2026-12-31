@@ -36,10 +36,11 @@ inline std::string csvCell(const Result& result, const std::string& column) {
 }
 
 inline void writeCsv(const std::string& path, const std::vector<Result>& results) {
-    std::vector<std::string> columns = {
-        "lufs_in",       "lufs_out",  "tp_out",       "tp_ref16", "sp_out",    "gr_max",     "gr_mean_active",
-        "tp_active_pct", "tp_gr_max", "image_wander", "latency",  "rt_factor", "lufs_delta", "gmod_lf",
-        "gmod_hf",       "punch",     "drive_db",     "combo",    "signal",    "kind",       "tp_ok"};
+    std::vector<std::string> columns = {"lufs_in", "lufs_out",       "tp_out",        "tp_ref16",  "sp_out",
+                                        "gr_max",  "gr_mean_active", "tp_active_pct", "tp_gr_max", "image_wander",
+                                        "latency", "rt_factor",      "lufs_delta",    "gmod_lf",   "gmod_hf",
+                                        "punch",   "drive_db",       "combo",         "signal",    "kind",
+                                        "tp_ok",   "tp_share",       "tp_gr_p999",    "lag_max",   "lag_p99"};
     for (const Result& result : results)
         for (const std::string& probe : result.probes)
             if (std::find(columns.begin(), columns.end(), probe) == columns.end())

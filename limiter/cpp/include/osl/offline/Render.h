@@ -45,15 +45,17 @@ inline Render render(const Config& config, const Stereo& audio, double fs, int b
     const int latency = limiter.latency();
     std::vector<float> left = toFloat(audio.left, latency), right = toFloat(audio.right, latency);
 
-    Signal reductionLeft, reductionRight, tpReduction;
+    Signal reductionLeft, reductionRight, tpReduction, envelopeLeft, envelopeRight;
     const int64_t total = audio.frames() + latency;
-    for (Signal* trace : {&reductionLeft, &reductionRight, &tpReduction})
+    for (Signal* trace : {&reductionLeft, &reductionRight, &tpReduction, &envelopeLeft, &envelopeRight})
         trace->resize(total);
     const auto startTime = std::chrono::steady_clock::now();
     processInBlocks(limiter, left, right, blockSize, [&](size_t start, int count) {
         std::copy_n(limiter.grTrace(0), count, reductionLeft.data() + start);
         std::copy_n(limiter.grTrace(1), count, reductionRight.data() + start);
         std::copy_n(limiter.tpGrTrace(), count, tpReduction.data() + start);
+        std::copy_n(limiter.envelopeTrace(0), count, envelopeLeft.data() + start);
+        std::copy_n(limiter.envelopeTrace(1), count, envelopeRight.data() + start);
     });
     const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - startTime;
 
@@ -74,6 +76,8 @@ inline Render render(const Config& config, const Stereo& audio, double fs, int b
     result.traces.reductionDb.left = trimmed(reductionLeft, limiter.detectorLatency());
     result.traces.reductionDb.right = trimmed(reductionRight, limiter.detectorLatency());
     result.traces.tpReductionDb = trimmed(tpReduction, latency);
+    result.traces.envelopeDb.left = trimmed(envelopeLeft, limiter.detectorLatency());
+    result.traces.envelopeDb.right = trimmed(envelopeRight, limiter.detectorLatency());
     result.traces.latency = latency;
     result.traces.cpuSeconds = elapsed.count();
     result.maxReductionDb = limiter.maxGr();
