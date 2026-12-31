@@ -5,16 +5,16 @@ Audio plugins for mixing and mastering, by os.10.
 | Folder | What it is |
 |---|---|
 | [`limiter`](limiter) | **os.limiter**: a mastering limiter that holds a true-peak ceiling |
-| [`particle-bus`](particle-bus) | **os.particle-bus**: compression, saturation and width for the mix bus or the drum bus |
+| [`master-bus`](master-bus) | **os.master-bus**: compression, saturation and width for the mix bus or the drum bus |
 | [`shared`](shared) | The look both plugins share: knobs, displays, metal and fonts |
 | [`site`](site) | The website |
 
-![os.particle-bus](particle-bus/docs/panel.png)
+![os.master-bus](master-bus/docs/panel.png)
 
 ![os.limiter](limiter/docs/plugin_ui.png)
 
 Each plugin has its own README, version number and tests. Run its commands from inside its folder. CI checks a plugin
-when something in its folder or in `shared` changes, and os.particle-bus also when the limiter's engine does.
+when something in its folder or in `shared` changes, and os.master-bus also when the limiter's engine does.
 
 ## Download
 
@@ -27,8 +27,8 @@ draft up to date: it builds a new one when a merge to `main` changes the plugin.
 plugin's `CMakeLists.txt` to start the next one. Nobody without write access to this repository sees a draft.
 
 The plugins used to live in [os.limiter](https://github.com/austinatchley/os.limiter) and
-[os.particle-bus](https://github.com/austinatchley/os.particle-bus). Their commits came along, and older issues and pull
-requests are still there.
+[os.particle-bus](https://github.com/austinatchley/os.particle-bus), os.master-bus's old name. Their commits came along,
+and older issues and pull requests are still there.
 
 ## Licence
 

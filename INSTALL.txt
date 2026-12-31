@@ -16,9 +16,9 @@ MAC (macOS 11 or newer, Apple Silicon or Intel)
      xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/os-limiter.vst3
      xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/os-limiter.component
 
-   os.particle-bus
-     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/os-particle-bus.vst3
-     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/os-particle-bus.component
+   os.master-bus
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/os-master-bus.vst3
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/os-master-bus.component
 
 5. Start your DAW and let it scan for new plugins.
 
@@ -34,6 +34,13 @@ WINDOWS (64-bit Windows 10 or 11)
 
 The .exe is a standalone app that needs no DAW. If Windows shows "Windows protected your PC", choose More info, then
 Run anyway.
+
+
+UPDATING FROM os.particle-bus
+
+os.master-bus is os.particle-bus under its new name. Delete os-particle-bus.vst3 (and on a Mac
+os-particle-bus.component) from the folders above before you copy os.master-bus in: both are the same plugin to your
+DAW, so it would find two. Projects saved with os.particle-bus open with os.master-bus, settings included.
 
 
 UNINSTALLING

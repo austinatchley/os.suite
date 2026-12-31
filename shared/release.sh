@@ -17,7 +17,7 @@ found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
 unchanged_since() {
   local parts=("$plugin" shared INSTALL.txt LICENSE THIRD_PARTY.md THIRD_PARTY_NOTICES.txt
     ".github/workflows/$plugin.yml" .github/workflows/release.yml ":!$plugin/README.md" ":!$plugin/docs")
-  [ "$plugin" != particle-bus ] || parts+=(limiter/cpp)
+  [ "$plugin" != master-bus ] || parts+=(limiter/cpp)
   git cat-file -e "$1^{commit}" 2>/dev/null && git diff --quiet "$1" HEAD -- "${parts[@]}"
 }
 
