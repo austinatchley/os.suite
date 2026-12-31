@@ -1,10 +1,9 @@
 """The whole chain on real material: the true-peak ceiling when pushed, and what drum hits keep."""
+import engine
 import numpy as np
 import pytest
-from scipy import signal
-
-import engine
 from engine import FS
+from scipy import signal
 
 PRESETS = ("Master", "Drum Bus")
 PUSHED = ("limiter=1", "amount=200", "limiter_drive=12")

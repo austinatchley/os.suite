@@ -1,8 +1,7 @@
 """Master against measurements of the reference plugin (docs/RESEARCH.md): 48 kHz, its limiter off."""
+import engine
 import numpy as np
 import pytest
-
-import engine
 from engine import FS
 
 AMOUNTS = (50, 100, 150, 200)
@@ -49,7 +48,7 @@ def test_quiet_side_gain_follows_amount(band):
 
 @pytest.mark.parametrize("hz", CURVES)
 def test_gain_follows_level(hz):
-    measured = dict(zip(LEVELS, CURVES[hz]))
+    measured = dict(zip(LEVELS, CURVES[hz], strict=True))
     ours = {db: gain(hz, db) for db in measured}
     print(hz, {db: round(float(value), 2) for db, value in ours.items()})
     assert ours == pytest.approx(measured, abs=CURVE_TOLERANCE[hz])

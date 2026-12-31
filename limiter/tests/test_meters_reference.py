@@ -7,12 +7,11 @@
 - The minimum-requirement cases of EBU Tech 3341, synthesized from the spec's Table 1.
 """
 
+import measure as M
 import numpy as np
 import pytest
-from scipy import signal
-
-import measure as M
 from measure import MeterReading, true_peak_4x_db, true_peak_ref_db
+from scipy import signal
 from signals import as_float32, cosine_ramp, faded, linear_ramp, silence, sine, stereo
 
 LOUDNESS_TOL = 0.01      # LU; observed 0.0000 against libebur128 1.2.6

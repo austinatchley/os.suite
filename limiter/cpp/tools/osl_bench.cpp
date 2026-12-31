@@ -125,7 +125,7 @@ std::vector<CorpusItem> loadSignals(const Options& options) {
 
 struct DrivenRender {
     Render render;
-    double driveDb;  // input gain used
+    double driveDb = 0;  // input gain used
 };
 
 // Finds the input gain that brings the output to `targetLufs` (secant search, at most four renders).

@@ -1,0 +1,7 @@
+# Spelling in code and docs: shared/lint.sh runs it, locally and in CI.
+[codespell]
+# Vendored, generated and binary files
+skip = */third_party/*,*/build,*/build-lint,*.wav,*.flac,*.mp3,*.png,*.jpg,*.webp,*.ttf,*.csv,*.json,*/TpFir.h
+# Words that are right here: misspelt keys the tests feed in on purpose (charcter), "tuned again" (retuned),
+# and a JUCE variable name (nd).
+ignore-words-list = charcter,retuned,nd

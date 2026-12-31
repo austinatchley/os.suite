@@ -46,7 +46,8 @@ def probes(seconds=4):
     """Many quiet tones that together show how much each frequency is turned down."""
     phases = np.random.default_rng(7).uniform(0, 2 * np.pi, len(PROBE_FREQUENCIES))
     t = np.arange(seconds * FS) / FS
-    return sum(gain(-62) * np.sin(2 * np.pi * hz * t + phase) for hz, phase in zip(PROBE_FREQUENCIES, phases))
+    probes = zip(PROBE_FREQUENCIES, phases, strict=True)
+    return sum(gain(-62) * np.sin(2 * np.pi * hz * t + phase) for hz, phase in probes)
 
 
 def segments():
@@ -100,7 +101,7 @@ def tone_level(x, hz):
 
 def tone_curve(x, y):
     """Gain in dB at CURVE_FREQUENCIES (averaged over a third of an octave), from noise."""
-    options = dict(fs=FS, nperseg=8192)
+    options = {"fs": FS, "nperseg": 8192}
     f, cross = signal.csd(x[FS:], y[FS:], **options)
     _, power = signal.welch(x[FS:], **options)
     response = np.abs(cross / power)
@@ -166,7 +167,7 @@ def measure_tone(parts, out):
         for place, sign in (("centre", 1), ("side", -1)):
             x, y = parts[f"noise_{place}{level}"]
             curve = tone_curve(x[:, 0], 0.5 * (y[:, 0] + sign * y[:, 1]))
-            for hz, value in zip(CURVE_FREQUENCIES, curve):
+            for hz, value in zip(CURVE_FREQUENCIES, curve, strict=True):
                 out[f"tone, {place}, {level} dB, {hz} Hz"] = value
 
 
@@ -191,7 +192,8 @@ def measure_band(parts, band, out):
     settled_gain = np.median(trace[end - FS:end])
     blind = window + round(0.012 * FS)   # until the average and the filters have passed the step
     out[f"{band}: attack 63 % (ms)"] = settling_time(trace, up + blind, down, quiet_gain, loud_gain) + 1000 * blind / FS
-    out[f"{band}: release 63 % (ms)"] = settling_time(trace, down + blind, end, loud_gain, settled_gain) + 1000 * blind / FS
+    settled_ms = settling_time(trace, down + blind, end, loud_gain, settled_gain)
+    out[f"{band}: release 63 % (ms)"] = settled_ms + 1000 * blind / FS
 
 
 def measure_crossovers(parts, out):

@@ -56,7 +56,7 @@ jobs:
         run: |
           settings=$(build-asan/osl_bench settings)
           for setting in "" $settings; do
-            build-asan/osl_render fixtures/corpus/mix_edm.wav /tmp/out.wav input_gain_db=12 $setting
+            build-asan/osl_render fixtures/corpus/mix_edm.wav /tmp/out.wav input_gain_db=12 ${setting:+"$setting"}
           done
 
   plugin-sanitizers:
@@ -94,6 +94,7 @@ jobs:
         run: |
           d=build-plugin-asan
           $d/osl_plugin_selftest_artefacts/RelWithDebInfo/osl_plugin_selftest
+          # shellcheck disable=SC2086  # each $p is a list of parameters, split on purpose
           for p in "" "Character=100 Input=12" "Dev:_Detector=@1 Dev:_TP_Stage=@1" "Dev:_Window=@1 Dev:_Release=@1"; do
             $d/osl_host_render_artefacts/RelWithDebInfo/osl_host_render \
               $d/OsLimiter_artefacts/RelWithDebInfo/VST3/os-limiter.vst3 fixtures/corpus/mix_edm.wav /tmp/out.wav $p
@@ -119,5 +120,5 @@ jobs:
         run: |
           settings=$(build-rtsan/osl_bench settings)
           for setting in "" $settings; do
-            build-rtsan/osl_render fixtures/corpus/mix_edm.wav /tmp/out.wav input_gain_db=12 $setting
+            build-rtsan/osl_render fixtures/corpus/mix_edm.wav /tmp/out.wav input_gain_db=12 ${setting:+"$setting"}
           done

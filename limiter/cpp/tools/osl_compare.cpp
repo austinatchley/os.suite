@@ -42,7 +42,8 @@ std::vector<std::string> readLeaderboard(const std::string& path) {
     for (std::string& line : lines)
         if (osl::startsWith(line, "|")) {
             const size_t end = line.rfind('|');
-            line = line.substr(0, line.rfind('|', end - 1)) + "|";
+            line.erase(line.rfind('|', end - 1));
+            line += '|';
         }
     while (!lines.empty() && lines.back().empty())
         lines.pop_back();

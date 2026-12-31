@@ -10,7 +10,6 @@ only to 20 kHz under-reads ultrasonic content and lets it over the ceiling.
 """
 import math
 
-import numpy as np
 from scipy import signal
 
 OS = 4
@@ -67,16 +66,18 @@ def emit_header(path):
             name = f"kH_{fs}"
             f.write(_array(name, rate_fir(fs)))
             rows.append(f"    {{{fs}, {os_}, {taps}, {delay(os_, taps)}, {name}}}")
-        f.write(f"constexpr Design kShipped{{48000, kOS, kTaps, kDelay, kH}};\n")
-        f.write(f"constexpr Design kRateDesigns[] = {{\n" + ",\n".join(rows) + "\n};\n")
+        f.write("constexpr Design kShipped{48000, kOS, kTaps, kDelay, kH};\n")
+        f.write("constexpr Design kRateDesigns[] = {\n" + ",\n".join(rows) + "\n};\n")
         f.write("constexpr int kMaxOS = 4;\n")
         f.write("// The design for this rate (Hz, rounded) with tp.fir=1 (default), else the 48 kHz design.\n")
         f.write("inline const Design& designFor(long rate, bool perRate) {\n"
                 "    if (perRate)\n"
                 "        for (const Design& d : kRateDesigns) if (d.rate == rate) return d;\n"
                 "    return kShipped;\n}\n")
-        f.write("// The TP meter's FIR at 44.1 kHz (4x, more taps than the limiter's).\n" + _array("kHMeter_44100", meter_fir_44100()))
-        f.write(f"constexpr Design kMeter44100{{44100, {OS}, {METER_TAPS_44100}, {delay(OS, METER_TAPS_44100)}, kHMeter_44100}};\n")
+        f.write("// The TP meter's FIR at 44.1 kHz (4x, more taps than the limiter's).\n"
+                + _array("kHMeter_44100", meter_fir_44100()))
+        f.write(f"constexpr Design kMeter44100{{44100, {OS}, {METER_TAPS_44100}, "
+                f"{delay(OS, METER_TAPS_44100)}, kHMeter_44100}};\n")
         f.write("}}\n")
 
 

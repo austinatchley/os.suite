@@ -1,6 +1,8 @@
 // osl::Config - which component sits in each slot of the chain, and its settings. Keys are the same in
 // presets, on the command line and in tests: "character", "input_gain_db", "smoother.type", "smoother.order".
 #pragma once
+#include <cstring>
+#include <iterator>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -100,19 +102,17 @@ struct Config {
     }
 
     SlotConfig* slot(const std::string& name) {
-        if (name == "detector")
-            return &detector;
-        if (name == "linker")
-            return &linker;
-        if (name == "window")
-            return &window;
-        if (name == "release")
-            return &release;
-        if (name == "smoother")
-            return &smoother;
-        if (name == "tp")
-            return &tp;
+        if (SlotConfig* found = findSlot(name.c_str()))
+            return found;
         throw std::runtime_error("unknown slot " + name);
+    }
+    // nullptr for an unknown name; neither throws nor allocates, for the audio thread.
+    SlotConfig* findSlot(const char* name) noexcept {
+        SlotConfig* const slots[] = {&detector, &linker, &window, &release, &smoother, &tp};
+        for (size_t i = 0; i < std::size(kSlots); ++i)
+            if (std::strcmp(name, kSlots[i]) == 0)
+                return slots[i];
+        return nullptr;
     }
 };
 

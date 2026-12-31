@@ -1,0 +1,34 @@
+name: lint
+# Linters and static analysis for the whole repository: shared/lint.sh, the same as locally.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  fast:
+    # ruff, codespell, shellcheck, actionlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r shared/lint-requirements.txt
+      - run: shared/lint.sh
+  static-analysis:
+    # clang-tidy (.clang-tidy) and cppcheck on both engines, their tools and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build cppcheck
+          pip install -r shared/lint-requirements.txt
+      - run: shared/lint.sh --tidy

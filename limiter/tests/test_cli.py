@@ -4,12 +4,11 @@ After an intended change: python tools/regen_fixtures.py references
 """
 import re
 
+import measure as M
 import numpy as np
 import pytest
-import soundfile as sf
-
-import measure as M
 import references as R
+import soundfile as sf
 
 SOURCE = f"{M.CORPUS}/mix_edm.wav"
 NULL_LIMITS_DB = {"out": R.NULL_LIMIT_DB, "null": R.NULL_LIMIT_DB, "gr": -120.0}

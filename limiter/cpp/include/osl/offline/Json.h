@@ -36,7 +36,7 @@ struct Json {
     std::string text() const {
         switch (type) {
             case Bool: return b ? "True" : "False";
-            case Number: return str;
+            case Number:
             case String: return str;
             case Null: return "None";
             default: return "?";

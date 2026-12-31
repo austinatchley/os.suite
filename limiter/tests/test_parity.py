@@ -4,9 +4,8 @@ Every component combination on five corpus signals, plus steady tones for the TP
 (#44). The null is estimated from stored projections (measure.py); references.py has the cases.
 After an intended change: python tools/regen_fixtures.py references
 """
-import pytest
-
 import measure as M
+import pytest
 import references as R
 
 
