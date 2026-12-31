@@ -61,7 +61,8 @@ TEST_CASE("switched off, the issue #42 smoothers are the cascade, sample for sam
 TEST_CASE("switched on, the issue #42 smoothers leave the TP stage less to do") {
     const test::Audio input = hotInput();
     const Run reference = render({"smoother.type=cascade", "smoother.order=3", "character=0.3"}, input);
-    for (auto settings : kSwitchedOn) {
+    for (const auto& switchedOn : kSwitchedOn) {
+        auto settings = switchedOn;  // a copy, to add to
         settings.push_back("smoother.order=3");
         settings.push_back("character=0.3");
         CAPTURE(settings.front());
