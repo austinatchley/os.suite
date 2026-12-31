@@ -121,8 +121,10 @@ private:
 
     // Four corner brackets around the target, filled with light when the reading is inside.
     void paintTarget(juce::Graphics& g, juce::Rectangle<float> track) const {
+        // At 6 points, macOS smooths the long edges at 125 % differently in a kept picture than in the window itself
+        constexpr float kAcross = 5.8f;
         const auto box = part(track, share(targetLow_), share(targetHigh_))
-                             .expanded(shape_ == Shape::row ? 1.0f : 6.0f, shape_ == Shape::row ? 6.0f : 1.0f);
+                             .expanded(shape_ == Shape::row ? 1.0f : kAcross, shape_ == Shape::row ? kAcross : 1.0f);
         const bool lit = onTarget();
         if (lit) {
             g.setColour(ui::col::accent.withAlpha(0.22f));
