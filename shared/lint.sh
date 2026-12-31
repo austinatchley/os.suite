@@ -31,7 +31,7 @@ fi
 
 if [ "$tidy" = 1 ]; then
   jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
-  for engine in limiter/cpp particle-bus/engine; do
+  for engine in limiter/cpp master-bus/engine; do
     build="$engine/build-lint"
     cmake -S "$engine" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
     cmake --build "$build" > /dev/null  # generated headers (doctest main, fixtures) must exist

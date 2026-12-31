@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>os.suite plugins</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Two free audio plugins: os.particle-bus, a mix bus processor, and os.limiter, a true-peak mastering limiter. For macOS and Windows.">
+<meta name="description" content="Two free audio plugins: os.master-bus, a mix bus processor, and os.limiter, a true-peak mastering limiter. For macOS and Windows.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="os.suite">
 <meta property="og:description" content="Two free audio plugins: a mix bus processor and a true-peak mastering limiter.">
@@ -20,7 +20,7 @@
 <header>
   <a class="logo" href="#top"><img src="favicon.svg" width="28" height="28" alt=""><span><b>os.</b>suite</span></a>
   <nav aria-label="Main">
-    <a href="#particle-bus">particle-bus</a>
+    <a href="#master-bus">master-bus</a>
     <a href="#limiter">limiter</a>
     <a href="#listen">listen</a>
     <a href="#measured">tests</a>
@@ -41,9 +41,9 @@
   </div>
   <div class="wrap">
     <h1>a mix bus plugin and a mastering limiter</h1>
-    <p>os.particle-bus adds compression, saturation and width to your mix. os.limiter goes last on the master. Both are free, for Mac and Windows.</p>
+    <p>os.master-bus adds compression, saturation and width to your mix. os.limiter goes last on the master. Both are free, for Mac and Windows.</p>
     <p class="row"><a class="button" href="#listen">hear them</a><a class="text" href="#get">get the plugins</a></p>
-    <p class="fine">Turn the knob to change the sand pattern, like in os.particle-bus. Here it's reacting to a test mix.<button id="still" class="text">pause the sand</button></p>
+    <p class="fine">Turn the knob to change the sand pattern, like in os.master-bus. Here it's reacting to a test mix.<button id="still" class="text">pause the sand</button></p>
   </div>
 </section>
 
@@ -51,21 +51,21 @@
   <div class="wrap">
     <div class="copy">
       <h2>using them together</h2>
-      <p>Use os.particle-bus on the mix and os.limiter on the master. Both have the same limiter inside.</p>
+      <p>Use os.master-bus on the mix and os.limiter on the master. Both have the same limiter inside.</p>
       <ol class="chain">
-        <li><b>Mix project</b><span>Put os.particle-bus last on the mix bus. Its limiter is off in the Master preset.</span></li>
+        <li><b>Mix project</b><span>Put os.master-bus last on the mix bus. Its limiter is off in the Master preset.</span></li>
         <li><b>32-bit float export</b><span>Peaks above 0 dBFS won't clip in the file.</span></li>
         <li><b>Master project</b><span>Put os.limiter last on the master.</span></li>
       </ol>
     </div>
-    <picture><source media="(max-width:700px)" srcset="img/pair-small.webp"><img src="img/pair.webp" width="2000" height="1800" alt="os.particle-bus stacked on os.limiter, drawn as two hardware units with their real panels" loading="lazy"></picture>
+    <picture><source media="(max-width:700px)" srcset="img/pair-small.webp"><img src="img/pair.webp" width="2000" height="1800" alt="os.master-bus stacked on os.limiter, drawn as two hardware units with their real panels" loading="lazy"></picture>
   </div>
 </section>
 
-<section class="product" id="particle-bus">
-  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/meters-small.webp"><img src="img/meters.webp" width="2000" height="1250" alt="Close-up of os.particle-bus: compression meters for highs, mids and lows, each with a box that marks its target, beside the loudness display" loading="lazy"></picture></div>
+<section class="product" id="master-bus">
+  <div class="shot"><picture><source media="(max-width:700px)" srcset="img/meters-small.webp"><img src="img/meters.webp" width="2000" height="1250" alt="Close-up of os.master-bus: compression meters for highs, mids and lows, each with a box that marks its target, beside the loudness display" loading="lazy"></picture></div>
   <div class="wrap">
-    <h2><b>os.</b>particle-bus</h2>
+    <h2><b>os.</b>master-bus</h2>
     <p class="lead">A mix bus processor with one main knob. Amount blends in three-band compression and saturation, and widens the highs.</p>
     <dl>
       <div><dt>meters with targets</dt><dd>Boxes on the meters show the level and compression to aim for. They light up when you're in range, and a line of text suggests what to change.</dd></div>
@@ -132,7 +132,7 @@
       <p id="status" class="status" aria-live="polite"></p>
       </div>
     </div>
-    <p class="fine">Full song: music by os.10, all rights reserved. The other clips are synthetic test material. os.particle-bus: Master preset, Amount 100, input peaking at −4.5 dBFS. os.limiter: pushed 3 dB past the ceiling.</p>
+    <p class="fine">Full song: music by os.10, all rights reserved. The other clips are synthetic test material. os.master-bus: Master preset, Amount 100, input peaking at −4.5 dBFS. os.limiter: pushed 3 dB past the ceiling.</p>
   </div>
 </section>
 
@@ -149,22 +149,22 @@
         <tbody>
           <tr><td>True-peak ceiling</td><td>16x reference meter, on music, tones and noise, 44.1 to 192 kHz</td><td>os.limiter</td></tr>
           <tr><td>Loudness meters</td><td>libebur128 and the EBU Tech 3341 test cases</td><td>os.limiter</td></tr>
-          <tr><td>Drum punch</td><td>Peak above average level of a drum loop: 16.9 dB in, 16.8 dB out at Amount 100</td><td>os.particle-bus</td></tr>
-          <tr><td>Drum Bus glue</td><td>On an uneven drum loop: hits 20 % more even, 1.3 dB more punch</td><td>os.particle-bus</td></tr>
+          <tr><td>Drum punch</td><td>Peak above average level of a drum loop: 16.9 dB in, 16.8 dB out at Amount 100</td><td>os.master-bus</td></tr>
+          <tr><td>Drum Bus glue</td><td>On an uneven drum loop: hits 20 % more even, 1.3 dB more punch</td><td>os.master-bus</td></tr>
           <tr><td>Plugin output</td><td>Compared with the same audio run through the engine on its own</td><td>both</td></tr>
           <tr><td>Host behaviour</td><td>pluginval at its strictest level, 10</td><td>both</td></tr>
           <tr><td>Real-time safety</td><td>No memory allocation on the audio thread</td><td>both</td></tr>
-          <tr><td>Reported latency</td><td>Constant with the limiter and Amount on or off</td><td>os.particle-bus</td></tr>
+          <tr><td>Reported latency</td><td>Constant with the limiter and Amount on or off</td><td>os.master-bus</td></tr>
         </tbody>
       </table>
     </details>
     <div class="honest">
       <h3>known limitations</h3>
       <ul>
-        <li>These are early versions: os.limiter 0.2 and os.particle-bus 0.1. The downloads aren't signed, so macOS and Windows will show a warning.</li>
+        <li>These are early versions: os.limiter 0.2 and os.master-bus 0.1. The downloads aren't signed, so macOS and Windows will show a warning.</li>
         <li>os.limiter's default sound was picked in a blind test with one listener and two songs.</li>
-        <li>os.particle-bus hasn't been tuned by ear yet. The Drum Bus preset is based on measurements of a synthetic drum loop, not real drums.</li>
-        <li>os.particle-bus adds a little pre-ringing, which comes with this type of filter. On a kick it's 33 dB below the hit.</li>
+        <li>os.master-bus hasn't been tuned by ear yet. The Drum Bus preset is based on measurements of a synthetic drum loop, not real drums.</li>
+        <li>os.master-bus adds a little pre-ringing, which comes with this type of filter. On a kick it's 33 dB below the hit.</li>
         <li>os.limiter doesn't clip by default, so a clipper can get louder.</li>
       </ul>
       <p><a class="text" href="https://github.com/austinatchley/os.suite/blob/main/limiter/docs/PHILOSOPHY.md">limiter design notes</a> <a class="text" href="https://github.com/austinatchley/os.suite/blob/main/limiter/docs/EXPERIMENTS.md">limiter experiments</a></p>
@@ -178,7 +178,7 @@
     <h2>get the plugins</h2>
     <div class="cards">
       <article>
-        <h3><b>os.</b>particle-bus <small>0.1</small></h3>
+        <h3><b>os.</b>master-bus <small>0.1</small></h3>
         <dl class="spec"><div><dt>Use it on</dt><dd>mix bus, drum bus</dd></div><div><dt>Formats</dt><dd>VST3, AU, standalone</dd></div><div><dt>Presets</dt><dd>Master and Drum Bus, all values editable</dd></div><div><dt>Latency</dt><dd>3.9 ms at 48 kHz</dd></div></dl>
         <p class="row"><a class="button" href="https://github.com/austinatchley/os.suite/releases/download/particle-bus-v0.1.0/os-particle-bus-0.1.0-macos.zip">Download for Mac</a><a class="button" href="https://github.com/austinatchley/os.suite/releases/download/particle-bus-v0.1.0/os-particle-bus-0.1.0-windows.zip">Download for Windows</a></p>
       </article>
@@ -198,7 +198,7 @@
   <div class="wrap">
     <a class="logo" href="#top"><img src="favicon.svg" width="28" height="28" alt=""><span><b>os.</b>suite</span></a>
     <p>by os.10</p>
-    <nav aria-label="Source code"><a href="https://github.com/austinatchley/os.suite">os.suite on GitHub</a><a href="https://github.com/austinatchley/os.suite/blob/main/particle-bus/docs/RESEARCH.md">research notes for os.particle-bus</a></nav>
+    <nav aria-label="Source code"><a href="https://github.com/austinatchley/os.suite">os.suite on GitHub</a><a href="https://github.com/austinatchley/os.suite/blob/main/master-bus/docs/RESEARCH.md">research notes for os.master-bus</a></nav>
   </div>
 </footer>
 <script src="sand.js"></script>

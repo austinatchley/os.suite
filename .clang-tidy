@@ -37,5 +37,5 @@ Checks: >
 #   derived-method-shadowing-base-method: the stages are std::variant alternatives, never called through a base,
 #     and a stage that builds on another (NoteWindow on FixedWindow) replaces its prepare and configure on purpose.
 WarningsAsErrors: "*"
-HeaderFilterRegex: ".*/(limiter/cpp|particle-bus/engine)/(include|tools|tests|src)/.*"
+HeaderFilterRegex: ".*/(limiter/cpp|master-bus/engine)/(include|tools|tests|src)/.*"
 ExcludeHeaderFilterRegex: ".*/third_party/.*|.*/TpFir\\.h"

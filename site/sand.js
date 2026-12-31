@@ -1,4 +1,4 @@
-// The sand plate of os.particle-bus (particle-bus/plugin/Source/view/SandPlate.h): the same movement and the same
+// The sand plate of os.master-bus (master-bus/plugin/Source/view/SandPlate.h): the same movement and the same
 // numbers, on a plate of any size, drawn with WebGL. Lengths are in the plugin's pixels, two for each of its points.
 {
 const FRAME = 1000 / 30;

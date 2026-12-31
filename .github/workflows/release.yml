@@ -25,7 +25,7 @@ jobs:
       contents: write  # to see drafts
     outputs:
       limiter: ${{ steps.plan.outputs.limiter }}
-      particle-bus: ${{ steps.plan.outputs.particle-bus }}
+      master-bus: ${{ steps.plan.outputs.master-bus }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TRY_ALL: ${{ github.event_name == 'pull_request' }}
         run: |
-          for plugin in limiter particle-bus; do
+          for plugin in limiter master-bus; do
             needed=$(bash shared/release.sh needed "$plugin")
             if $TRY_ALL; then needed=true; fi
             echo "$plugin=$needed" | tee -a "$GITHUB_OUTPUT"
@@ -49,23 +49,23 @@ jobs:
     with:
       mac: macos-15
 
-  particle-bus:
+  master-bus:
     needs: plan
-    if: needs.plan.outputs.particle-bus == 'true'
-    uses: ./.github/workflows/particle-bus.yml
+    if: needs.plan.outputs.master-bus == 'true'
+    uses: ./.github/workflows/master-bus.yml
     with:
       mac: macos-15
 
   draft:
-    needs: [limiter, particle-bus]
+    needs: [limiter, master-bus]
     # One plugin may be skipped, or fail without holding up the other
-    if: ${{ !cancelled() && (needs.limiter.result == 'success' || needs.particle-bus.result == 'success') }}
+    if: ${{ !cancelled() && (needs.limiter.result == 'success' || needs.master-bus.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     env:
-      PLUGINS: ${{ needs.limiter.result == 'success' && 'limiter' || '' }} ${{ needs.particle-bus.result == 'success' && 'particle-bus' || '' }}
+      PLUGINS: ${{ needs.limiter.result == 'success' && 'limiter' || '' }} ${{ needs.master-bus.result == 'success' && 'master-bus' || '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -78,7 +78,7 @@ jobs:
             version=$(sed -nE 's/^project\(.* VERSION ([0-9.]+)\)/\1/p' "$plugin/plugin/CMakeLists.txt")
             mv "built/os-$plugin-macos/os-$plugin-macos.zip" "release/os-$plugin-$version-macos.zip"
             mv "built/os-$plugin-windows" "os-$plugin"
-            rm -f "os-$plugin"/{osl_host_render,osl_shootout,pbus_render}.exe  # only for development
+            rm -f "os-$plugin"/{osl_host_render,osl_shootout,mbus_render}.exe  # only for development
             zip -qr "release/os-$plugin-$version-windows.zip" "os-$plugin"
           done
           shopt -s nullglob  # no zips is fine: neither plugin is ready
