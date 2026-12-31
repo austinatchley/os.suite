@@ -9,6 +9,7 @@ An optional note.txt next to renders/ is shown above the test. Answers are saved
 listening_results.json. Standard library only. Serves this computer only (127.0.0.1).
 """
 import argparse
+import contextlib
 import json
 import os
 import platform
@@ -126,7 +127,8 @@ def make_handler(roots):
                 return self.send_json({"app": "os.limiter listening", "roots": [str(r) for r in roots]})
             sets = find_sets(roots)
             if path == "/api/sets":
-                return self.send_json([{"id": i, "title": s["title"], "variants": len(s["variants"]), "trials": len(s["names"]),
+                return self.send_json([{"id": i, "title": s["title"], "variants": len(s["variants"]),
+                                        "trials": len(s["names"]),
                                         "answered": (s["dir"] / RESULTS).exists()} for i, s in sets.items()])
             s = sets.get(q.get("set"))
             if s is None:
@@ -176,7 +178,7 @@ def running(port):
 def open_browser(url):
     explorer = shutil.which("explorer.exe") or "/mnt/c/Windows/explorer.exe"
     if "microsoft" in platform.release().lower() and os.path.exists(explorer):   # WSL: the Windows browser
-        subprocess.run([explorer, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run([explorer, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     else:
         webbrowser.open(url)
 
@@ -207,10 +209,8 @@ def main():
     print(f"Listening test: {url}  (Ctrl+C stops it)", flush=True)
     if not a.no_browser:
         open_browser(url)
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         srv.serve_forever()
-    except KeyboardInterrupt:
-        pass
 
 
 if __name__ == "__main__":

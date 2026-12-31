@@ -4,11 +4,10 @@ FLAC in every subtype both support must decode to the same sample values.
 import os
 import subprocess
 
+import measure as M
 import numpy as np
 import pytest
 import soundfile as sf
-
-import measure as M
 from binaries import engine_tool
 from signals import times
 
@@ -67,6 +66,7 @@ def test_process_reads_flac_like_wav(tmp_path):
 def test_unsupported_file_is_an_error(tmp_path):
     ogg = tmp_path / "x.ogg"
     ogg.write_bytes(b"OggS" + bytes(100))
-    result = subprocess.run([engine_tool("osl_convert"), ogg, tmp_path / "out.wav"], capture_output=True, text=True)
+    result = subprocess.run([engine_tool("osl_convert"), ogg, tmp_path / "out.wav"], capture_output=True, text=True,
+                            check=False)
     assert result.returncode == 2
     assert "not WAV, AIFF or FLAC" in result.stderr

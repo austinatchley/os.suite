@@ -5,7 +5,7 @@ FS = 48000
 
 
 def times(seconds, fs=FS):
-    return np.arange(int(round(seconds * fs))) / fs
+    return np.arange(round(seconds * fs)) / fs
 
 
 def stereo(left, right=None):
@@ -18,7 +18,7 @@ def sine(hz, seconds, amplitude=1.0, fs=FS, phase=0.0):
 
 
 def silence(seconds, fs=FS):
-    return np.zeros((int(round(seconds * fs)), 2))
+    return np.zeros((round(seconds * fs), 2))
 
 
 def faded(x, ramp):

@@ -210,14 +210,14 @@ inline void printLeaderboard(const std::vector<Standing>& standings) {
     std::string text(nameWidth, ' ');
     for (const std::string& column : columns)
         text += cell(column, column);
-    text += "\n";
+    text += '\n';
     for (const Standing& standing : standings) {
         text += padded(standing.combo, nameWidth, true);
         for (const std::string& column : columns) {
             const double value = standing.value(column);
             text += cell(column, std::isnan(value) ? "NaN" : formatted("%.2f", roundTo2Decimals(value)));
         }
-        text += "\n";
+        text += '\n';
     }
     std::printf("%s\nPareto:", text.c_str());
     for (const Standing& standing : paretoFront(standings))

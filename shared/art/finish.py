@@ -19,7 +19,7 @@ random = np.random.default_rng(4)
 
 def save(name, rgb, alpha=None, **options):
     layers = np.clip(rgb, 0, 1) if alpha is None else np.dstack([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)])
-    Image.fromarray((layers * 255 + random.random(layers.shape[:2] + (1,)) * 0.99).astype(np.uint8)).save(
+    Image.fromarray((layers * 255 + random.random((*layers.shape[:2], 1)) * 0.99).astype(np.uint8)).save(
         os.path.join(OUT, name), **options)
 
 
@@ -85,7 +85,8 @@ def panel():
     under = np.exp(np.minimum(d, 0) / 9) * np.clip(-gy + 0.15, 0, 1) * inside * 0.42   # shadow of the upper edge
     alpha = np.clip(inside * 0.36 + dark + under, 0, 0.95)
     total = np.clip(alpha + lit, 0, 1)
-    save("panel.png", np.repeat((lit / np.maximum(total, 1e-6))[..., None], 3, 2) * [0.93, 0.98, 1], total, optimize=True)
+    shade = np.repeat((lit / np.maximum(total, 1e-6))[..., None], 3, 2)
+    save("panel.png", shade * [0.93, 0.98, 1], total, optimize=True)
 
 
 def display():

@@ -114,6 +114,7 @@ void visitSettings(SettingsType& s, Visitor&& visit) {
 inline void assignSettings(Settings& settings, const float* values) {
     visitSettings(settings, [&values](const char*, double& value, double, double) {
         value = static_cast<double>(*values);
+        // cppcheck-suppress uselessAssignmentPtrArg  ; `values` is captured by reference: the walk moves it on
         ++values;
     });
 }

@@ -17,6 +17,7 @@ if(OSL_WERROR AND MSVC)                   # the MSVC counterpart (#12): level 4,
 endif()
 if(OSL_SANITIZE AND NOT MSVC)
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+  add_compile_definitions(_GLIBCXX_ASSERTIONS)  # bounds checks in the standard library (operator[], front, ...)
   add_link_options(-fsanitize=address,undefined)
 endif()
 if(OSL_RTSAN)

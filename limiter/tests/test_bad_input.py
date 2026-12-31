@@ -5,11 +5,10 @@ import json
 import os
 import subprocess
 
+import measure as M
 import numpy as np
 import pytest
 import soundfile as sf
-
-import measure as M
 from binaries import ROOT, engine_tool
 
 SOURCE = os.path.join(M.CORPUS, "src_kick.wav")
@@ -17,7 +16,8 @@ SOURCE = os.path.join(M.CORPUS, "src_kick.wav")
 
 def error_from(tool, *args):
     """The tool's error message. The timeout catches a tool that hangs instead of failing."""
-    result = subprocess.run([engine_tool(tool), *map(str, args)], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    result = subprocess.run([engine_tool(tool), *map(str, args)], cwd=ROOT, capture_output=True, text=True, timeout=30,
+                            check=False)
     assert result.returncode == 2, result.stdout + result.stderr
     return result.stderr
 

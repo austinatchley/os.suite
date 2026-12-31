@@ -5,10 +5,9 @@ After an intended change: python tools/regen_fixtures.py references
 import json
 import os
 
+import measure as M
 import pandas as pd
 import pytest
-
-import measure as M
 import references as R
 
 # The references come from Linux; on macOS the metrics differ by up to 7e-7 (float rounding in the plugin).

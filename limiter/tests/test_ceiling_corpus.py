@@ -7,11 +7,10 @@ tp.fir=0 uses the 48 kHz one at every rate, and at 44.1 kHz its HF guard starts 
 """
 import itertools
 
+import measure as M
 import numpy as np
 import pytest
 from scipy import signal
-
-import measure as M
 from signals import cosine_ramp, faded, sine, stereo, times
 
 INPUT_GAINS_DB = [0, 6, 12, 13.22, 18, 24]
@@ -21,7 +20,8 @@ CHARACTERS = [0, 0.5, 1]
 def assert_ceiling_holds(peak_of, jobs):
     """`peak_of(job)` gives a render's true peak in dBTP."""
     jobs = list(jobs)
-    over = [f"{job}: {peak:.3f} dBTP" for job, peak in zip(jobs, M.in_parallel(peak_of, jobs)) if peak > M.CEILING_DB]
+    peaks = zip(jobs, M.in_parallel(peak_of, jobs), strict=True)
+    over = [f"{job}: {peak:.3f} dBTP" for job, peak in peaks if peak > M.CEILING_DB]
     assert not over, "16x true peak over the ceiling:\n" + "\n".join(over)
 
 
@@ -41,7 +41,8 @@ def test_on_the_corpus(tp, fs, fir):
     assert_ceiling_holds(peak_of, itertools.product(signals, INPUT_GAINS_DB, CHARACTERS))
 
 
-@pytest.mark.parametrize("fs,fir", [(44100, 1), (48000, 1), (88200, 1), (96000, 1), (192000, 1), (44100, 0), (96000, 0)])
+@pytest.mark.parametrize("fs,fir", [(44100, 1), (48000, 1), (88200, 1), (96000, 1), (192000, 1),
+                                    (44100, 0), (96000, 0)])
 def test_on_steady_tones(fs, fir):
     """The plain 4x detector went 0.09 dB over here. The 2x detector used from 88.2 kHz up reads up to
     0.69 dB low at fs/4 before the parabolic interpolation (#44)."""
