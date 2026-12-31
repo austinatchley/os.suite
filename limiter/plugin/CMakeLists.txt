@@ -22,10 +22,13 @@ endif()
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../shared ${CMAKE_BINARY_DIR}/shared)
 
 if(OSL_SANITIZE AND NOT MSVC)
-  # The JPEG reader inside JUCE shifts negative numbers left, which C++17 leaves undefined: let only that pass
+  # The JPEG reader inside JUCE shifts bits out at the top, which C leaves undefined: let only that pass
   get_target_property(juce_modules juce::juce_graphics INTERFACE_JUCE_MODULE_PATH)
-  set_source_files_properties(${juce_modules}/juce_graphics/juce_graphics.cpp PROPERTIES
-    COMPILE_OPTIONS -fno-sanitize=shift-base)
+  file(GLOB jpeg_reader ${juce_modules}/juce_graphics/juce_graphics_libjpg_*.c)
+  if(NOT jpeg_reader)
+    message(FATAL_ERROR "JUCE has moved its JPEG reader: name its new files here")
+  endif()
+  set_source_files_properties(${jpeg_reader} PROPERTIES COMPILE_OPTIONS -fno-sanitize=shift-base)
 endif()
 
 juce_add_plugin(OsLimiter
