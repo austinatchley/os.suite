@@ -7,6 +7,7 @@ Audio plugins for mixing and mastering, by os.10.
 | [`limiter`](limiter) | **os.limiter**: a mastering limiter that holds a true-peak ceiling |
 | [`master-bus`](master-bus) | **os.master-bus**: compression, saturation and width for the mix bus or the drum bus |
 | [`shared`](shared) | The look both plugins share: knobs, displays, metal and fonts |
+| [`mixcheck`](mixcheck) | A command that compares a mix with reference tracks |
 | [`site`](site) | The website |
 
 ![os.master-bus](master-bus/docs/panel.png)
