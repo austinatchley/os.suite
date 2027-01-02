@@ -81,3 +81,19 @@ TEST_CASE("the capped cascade's soft maximum is continuous and never below eithe
             CHECK(value <= std::max(a, 0.0) + knee / 4 + 1e-12);
         }
 }
+
+TEST_CASE("the capped cascade leaves audio under the ceiling alone, whatever its knee") {
+    test::Audio quiet = test::bassAndNoise(48000, 5);
+    for (auto* channel : {&quiet.left, &quiet.right})
+        for (float& sample : channel->items)
+            sample *= 0.05f;
+    const Run reference = render({"smoother.type=cascade"}, quiet);
+    for (const char* lag : {"smoother.max_lag_db=0", "smoother.max_lag_db=0.25", "smoother.max_lag_db=1"})
+        for (const char* knee : {"smoother.knee_db=0", "smoother.knee_db=0.5", "smoother.knee_db=2"}) {
+            CAPTURE(lag);
+            CAPTURE(knee);
+            const Run run = render({"smoother.type=cascade_capped", lag, knee}, quiet);
+            CHECK(run.audio.left.items == reference.audio.left.items);
+            CHECK(run.audio.right.items == reference.audio.right.items);
+        }
+}

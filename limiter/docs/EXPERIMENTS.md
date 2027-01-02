@@ -254,7 +254,7 @@ Character 50:
 
 **Result.** `raise_db` isn't a useful punch knob on mixes: it mostly trades loudness and LF stability for HF stability. The default is kept. The one setting with a case is Character 100 at `raise_db` 0.5–1.0, a small punch gain on mixes for 0.1–0.5 dB of loudness. Austin listened to it (loudness-matched renders of the corpus at Character 100, 1.3 vs 0.75) and **kept 1.3**. Settled: `raise_db` stays as it is at every Character.
 
-## 9. Catching transient onsets in the main stage (issue #42): measured, `cascade_capped` goes to listening
+## 9. Catching transient onsets in the main stage (issue #42): measured and listened to, the default stays
 
 §7 judged the adaptive attack at 2 dB over, by how often the TP stage works. At higher drive the TP stage's *largest* reductions grow with the overshoot: at 7 dB over it took 5.5–7 dB on every mix, mostly because the smoother lags (issue #42 has the split). Austin doesn't like the sound of TP limiting, so this round judges by how much the TP stage does.
 
@@ -301,3 +301,13 @@ What it shows:
 - **Costs at 1 dB:** `gmod_hf` is up to 0.3 dB worse at 4 over and up to 1.2 dB at 7 over (the TP stage's work moves into stage 1's gain). `gmod_lf` moves by up to ±1.1 dB, and punch is within 0.01 at Character 30–50 and 0.06 at Character 100. The ceiling holds everywhere (`tp_worst` -0.65), and drive moves by at most 0.13 dB.
 
 **Result.** Against issue #42's proposed bar, `cascade_capped` at `max_lag_db` 1 meets the TP-max target at 7 dB over (−54 to −67%). It doesn't quite meet it at 4 dB over (−37 to −49%), and it doesn't meet the `tp_share` target. It is the only option that leaves the bass probes untouched. It goes to listening, because the sound of the TP stage is the question and the metrics can't answer it: the plugin's Dev: Smoother menu has it as "Capped lag (C2)", the 3-pole cascade with a 1 dB cap. The other two are kept as opt-in components for comparison, as §2's LF path was.
+
+**Listening (2026-12-31): no clear preference, so the default stays `cascade`, order 3.** One listener, blind, at equal loudness: four songs at 4 and 7 dB over the ceiling, Character 50, in the passages where the two differ most. Each of the eight clips came up twice with the letters swapped.
+
+| Drive | `cascade` better | `cascade_capped` better | Can't tell |
+|---|---|---|---|
+| 4 dB over | 1 | 4 | 3 |
+| 7 dB over | 4 | 2 | 2 |
+| Both | 5 | 6 | 5 |
+
+The same version was chosen both times on two of the eight clips, one for each. On these clips the cap took the TP stage's largest reduction from 2.8–6.6 dB to 2.0–2.5 dB, so it does its job, but the difference wasn't reliably audible. The songs may already have been limited, which can hide part of it. Unlimited mixes and more listeners could still change the answer. `cascade_capped` stays in the Dev: Smoother menu.
