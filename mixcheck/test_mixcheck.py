@@ -66,6 +66,51 @@ def test_a_steady_band_is_denser_than_a_pulsing_one():
     assert b[5] - a[5] > 10
 
 
+def test_peaks_and_dips_split_the_density():
+    steady = noise()
+    fifth = (np.arange(len(steady)) % RATE < RATE // 5)[:, None]  # 0.2 s of every second
+    bursts, gaps = (mixcheck.spectrum_metrics(steady * np.where(fifth, gain, 1.0)) for gain in (10, 0.1))
+    assert bursts["peaks"][5] > 15 and bursts["dips"][5] < 5
+    assert gaps["dips"][5] > 15 and gaps["peaks"][5] < 5
+    for result in (bursts, gaps):
+        assert np.add(result["peaks"], result["dips"]) == pytest.approx(result["spread"])
+
+
+def test_fast_and_slow_movement():
+    steady = noise(48)
+    seconds = np.arange(len(steady)) / RATE
+    fast, slow = (mixcheck.spectrum_metrics(steady * np.where(seconds % period < period / 2, 1.0, 0.3)[:, None])
+                  ["midrange"] for period in (0.5, 16))
+    assert fast["fast"][2] > 8 and fast["slow"][2] < 2
+    # Half of the song is quiet and doesn't count, so the slow movement shows in the sections
+    assert slow["fast"][2] < 5
+    levels = [part["level"][2] for part in slow["sections"]]
+    assert max(levels) - min(levels) == pytest.approx(10.5, abs=0.5)
+
+
+def test_fill_tells_one_note_from_noise():
+    note = np.stack([sine(1400, 0.1)] * 2, 1)
+    one, all_of_it = (mixcheck.spectrum_metrics(x)["midrange"]["fill"][2] for x in (note, noise()))
+    assert one == pytest.approx(100 / 6, abs=1)
+    assert all_of_it > 95
+
+
+def test_sections_find_the_moving_part(tmp_path, capsys):
+    audio = noise(48)
+    seconds = np.arange(len(audio)) / RATE
+    audio[(seconds >= 24) & (seconds < 30) & (seconds % 0.5 < 0.25)] *= 0.1
+    path = write(tmp_path / "mix.wav", audio)
+    sections = mixcheck.measure(path)["midrange"]["sections"]
+    assert len(sections) == 8
+    assert max(sections, key=lambda part: part["spread"][2])["start"] == pytest.approx(24, abs=0.2)
+    (tmp_path / "refs").mkdir()
+    for seed in range(3):
+        write(tmp_path / "refs" / f"{seed}.wav", noise(seed=seed))
+    mixcheck.main([str(path), "--refs", str(tmp_path / "refs"), "--mid"])
+    line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("0:24"))
+    assert line.split()[3].endswith("+")
+
+
 def test_quiet_sections_do_not_count():
     low, high = np.stack([sine(700, 0.3)] * 2, 1), np.stack([sine(3000, 0.01)] * 2, 1)
     assert mixcheck.spectrum_metrics(np.concatenate([low, high]))["tone"][6] < -50

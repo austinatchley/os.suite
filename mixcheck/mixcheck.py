@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compares a mix with reference tracks: loudness, tone, width, mono loss and density per band.
 
-mixcheck.py MIX [MIX ...] --refs FOLDER [--instrumental FILE]
+mixcheck.py MIX [MIX ...] --refs FOLDER [--mid] [--instrumental FILE]
 
 README.md explains every number. Needs ffmpeg, numpy and scipy.
 """
@@ -17,9 +17,9 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from scipy import signal
+from scipy import ndimage, signal
 
-VERSION = 1  # part of the cache key: raise it when a measurement changes
+VERSION = 3  # part of the cache key: raise it when a measurement changes
 RATE = 44100
 WINDOW_S = 3  # tone, width and density come from the louder half of these windows
 FFT = 4096
@@ -37,6 +37,18 @@ PER_BAND = [
     ("width", "WIDTH: side against mid in dB (higher is wider)"),
     ("mono_loss", "MONO LOSS: dB lost when summed to mono"),
     ("spread", "DENSITY: how far the level moves in dB (lower is denser)"),
+    ("peaks", "PEAKS: the part of DENSITY above the typical level (higher: loud moments stick out more)"),
+    ("dips", "DIPS: the part of DENSITY below the typical level (lower: fewer or shallower gaps)"),
+]
+MID = slice(3, 7)  # the bands --mid looks into: 250 Hz to 4 kHz
+SLOTS = [(250 * 2 ** (i / 6), 250 * 2 ** ((i + 1) / 6)) for i in range(24)]  # the same range in sixths of an octave
+FILLED_DB = 15  # a slot counts as filled when it is at most this far below the loudest one in its band
+SLOW_S = 2  # level changes slower than this are the arrangement, faster ones the notes
+SECTION_S = 6
+MID_TABLES = [
+    ("fast", "FAST: movement within about 2 seconds in dB, from notes and hits"),
+    ("slow", "SLOW: movement over more than 2 seconds in dB, from the arrangement"),
+    ("fill", "FILL: % of the band that sounds at once (higher is fuller)"),
 ]
 SMALLEST_FLAG = 0.3  # dB: smaller differences are never flagged
 FLOOR = 1e-12
@@ -100,12 +112,17 @@ def loudness(path):
             "true_peak": peak}
 
 
-def band_powers(channel):
+def band_bins(bands):
+    """Which bins of the spectrum belong to each band."""
+    edges = np.fft.rfftfreq(FFT, 1 / RATE)
+    return [(edges >= low) & (edges < high) for low, high in bands]
+
+
+def band_powers(channel, bands=BANDS):
     """Power per frame and band."""
     _, _, spectrum = signal.stft(channel, RATE, nperseg=FFT, noverlap=FFT - HOP, boundary=None, padded=False)
     power = np.abs(spectrum) ** 2
-    edges = np.fft.rfftfreq(FFT, 1 / RATE)
-    return np.stack([power[(edges >= low) & (edges < high)].sum(0) for low, high in BANDS], axis=1)
+    return np.stack([power[bins].sum(0) for bins in band_bins(bands)], axis=1)
 
 
 def louder_half(audio):
@@ -118,19 +135,48 @@ def louder_half(audio):
     return loud[np.minimum(window, count - 1)] & (window < count)
 
 
+def spread(levels):
+    low, high = np.percentile(levels, [10, 90], axis=0)
+    return high - low
+
+
+def midrange_metrics(powers, slots, frames):
+    """Per band from 250 Hz to 4 kHz. `powers` and `slots` cover the whole song, `frames` picks the louder half."""
+    levels = db(powers)
+    slow = ndimage.uniform_filter1d(levels, round(SLOW_S * RATE / HOP), axis=0)
+    density = db(slots / [bins.sum() for bins in band_bins(SLOTS)]).reshape(len(slots), powers.shape[1], -1)
+    filled = density > density.max(2, keepdims=True) - FILLED_DB
+    length = round(SECTION_S * RATE / HOP)
+    sections = [slice(start, start + length) for start in range(0, len(powers) - length + 1, length)]
+    usual = db(powers[frames].mean(0))
+    return {
+        "fast": spread((levels - slow)[frames]).tolist(),
+        "slow": spread(slow[frames]).tolist(),
+        "fill": (100 * filled[frames].mean((0, 2))).tolist(),
+        "sections": [{"start": part.start * HOP / RATE, "level": (db(powers[part].mean(0)) - usual).tolist(),
+                      "spread": spread(levels[part]).tolist()} for part in sections],
+    }
+
+
 def spectrum_metrics(audio):
     frames = louder_half(audio)
-    mid = band_powers(audio.mean(1))[frames]
-    side = band_powers((audio[:, 0] - audio[:, 1]) / 2)[frames]
+    mid = band_powers(audio.mean(1), BANDS + SLOTS)
+    side = band_powers((audio[:, 0] - audio[:, 1]) / 2, BANDS + SLOTS)
+    whole = mid + side
+    midrange = midrange_metrics(whole[:, :len(BANDS)][:, MID], whole[:, len(BANDS):], frames)
+    mid, side = (powers[frames][:, :len(BANDS)] for powers in (mid, side))
     both = mid + side
     total = both.mean(0)
     ratio = np.maximum(side.mean(0), FLOOR) / np.maximum(mid.mean(0), FLOOR)
-    levels = db(both)
+    low, typical, high = np.percentile(db(both), [10, 50, 90], axis=0)
     return {
         "tone": (db(total) - db(total[TONE_FROM:].sum())).tolist(),
         "width": np.clip(db(ratio), -60, 60).tolist(),
         "mono_loss": np.minimum(db(1 + ratio), 60).tolist(),
-        "spread": (np.percentile(levels, 90, axis=0) - np.percentile(levels, 10, axis=0)).tolist(),
+        "spread": (high - low).tolist(),
+        "peaks": (high - typical).tolist(),
+        "dips": (typical - low).tolist(),
+        "midrange": midrange,
     }
 
 
@@ -268,6 +314,29 @@ def report(name, mix, references):
     return "\n\n".join(parts)
 
 
+def mid_report(mix, references):
+    """What --mid adds to report()."""
+    names, mine = BAND_NAMES[MID], mix["midrange"]
+    parts = [table(title, names, mine[key], [(group, r["midrange"][key]) for group, r in references])
+             for key, title in MID_TABLES]
+    marks = {}
+    for band in range(len(names)):
+        # Quiet sections are left out: there is little to hear in them
+        ranked = sorted((part["spread"][band], i) for i, part in enumerate(mine["sections"])
+                        if part["level"][band] > -6)
+        if len(ranked) >= 6:
+            marks |= {(i, band): "-" for _, i in ranked[:3]} | {(i, band): "+" for _, i in ranked[-3:]}
+    lines = [f"SECTIONS: level against the band's usual one / movement, in dB, every {SECTION_S} seconds",
+             "- marks the 3 steadiest sections of a band, + the 3 that move most", f"{'':<6}"
+             + "".join(f"{name:>15}" for name in names)]
+    for i, part in enumerate(mine["sections"]):
+        minutes, seconds = divmod(round(part["start"]), 60)
+        cells = [f"{level:+.1f} /{moves:5.1f}{marks.get((i, band), ' ')}"
+                 for band, (level, moves) in enumerate(zip(part["level"], part["spread"], strict=True))]
+        lines.append((f"{minutes}:{seconds:02d}".ljust(6) + "".join(f"{cell:>15}" for cell in cells)).rstrip())
+    return "\n\n".join([*parts, "\n".join(lines)])
+
+
 def vocal_report(result):
     lines = ["VOCAL: level against the instrumental in dB, while the vocal sounds",
              f"{'Hz':<6}" + "".join(f"{band:>9}" for band in BAND_NAMES),
@@ -289,6 +358,8 @@ def parse(arguments):
                         help="reference tracks: files, or folders with everything below them (default: $MIXCHECK_REFS)")
     parser.add_argument("--instrumental", type=local_path, metavar="FILE",
                         help="the mix without vocals, to measure the vocal level (one MIX only)")
+    parser.add_argument("--mid", action="store_true",
+                        help="look closer at 250 Hz to 4 kHz: kinds of movement, fill, and the song in sections")
     parser.add_argument("--json", action="store_true", help="print the raw measurements")
     options = parser.parse_args(arguments)
     if options.instrumental and len(options.mixes) > 1:
@@ -320,7 +391,10 @@ def run(options):
     if len(used) < 10:
         print("With fewer than 10 references, read HIGH and LOW as hints.")
     for path, (result, _) in zip(options.mixes, mixes, strict=True):
-        print("\n" + report(path.name, result, [(group, r) for _, group, r in used]))
+        grouped = [(group, r) for _, group, r in used]
+        print("\n" + report(path.name, result, grouped))
+        if options.mid:
+            print("\n" + mid_report(result, grouped))
     if vocal:
         print("\n" + vocal_report(vocal))
 
