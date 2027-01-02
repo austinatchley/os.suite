@@ -32,9 +32,24 @@ quotes, as in `'C:\Users\me\mix.wav'`.
 | **WIDTH** | Side against mid |
 | **MONO LOSS** | What each band loses on a mono speaker |
 | **DENSITY** | Distance between the 10th and 90th percentile of the band's level, in 46 ms steps. Lower is steadier. Gaps between notes make it large, above all in the bass |
+| **PEAKS** | The part of DENSITY above the median level. High: loud moments stick out |
+| **DIPS** | The part of DENSITY below the median level. Low: the band rarely makes room |
 
 Everything per band comes from the louder half of the song, so the chorus or drop counts and the intro doesn't. The bands
 stop at 15 kHz because lossy files aren't reliable above.
+
+## Midrange
+
+`--mid` adds a closer look at 250 Hz to 4 kHz, where most parts compete:
+
+| Section | What it says |
+|---|---|
+| **FAST** | Movement within about 2 seconds: notes and hits |
+| **SLOW** | Movement over more than 2 seconds: the arrangement |
+| **FILL** | How much of the band sounds at once: the share of its sixth-octaves within 15 dB of the loudest one |
+| **SECTIONS** | Level and movement every 6 seconds, to find the places to listen to |
+
+A band with small DIPS but ordinary FILL isn't crowded at any one moment. It just never pauses.
 
 ## Vocal level
 
