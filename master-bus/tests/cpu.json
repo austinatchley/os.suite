@@ -1,0 +1,13 @@
+{
+ "_doc": "mbus_cpubench: each part's time as a share of the whole engine's (Master preset, limiter on, mix_edm). Regenerate with mbus_cpubench --write.",
+ "share": {
+  "engine": 1.0000,
+  "engine, limiter off": 0.9988,
+  "band split": 0.1989,
+  "high-band saturation": 0.3300,
+  "character stage": 0.7206,
+  "loudness match": 0.0132,
+  "plugin: loudness meter": 0.0056,
+  "plugin: true-peak meter": 0.0412
+ }
+}

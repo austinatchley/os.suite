@@ -24,6 +24,10 @@ add_executable(mbus_render tools/mbus_render.cpp)
 target_include_directories(mbus_render PRIVATE include)
 target_link_libraries(mbus_render os_limiter)
 
+add_executable(mbus_cpubench tools/mbus_cpubench.cpp)
+target_include_directories(mbus_cpubench PRIVATE include)
+target_link_libraries(mbus_cpubench os_limiter)
+
 # os.limiter's own renderer, to test an export that goes through it afterwards
 add_executable(osl_render ${CMAKE_CURRENT_SOURCE_DIR}/../../limiter/cpp/tools/osl_render.cpp)
 target_link_libraries(osl_render os_limiter)

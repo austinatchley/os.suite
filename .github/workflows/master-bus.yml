@@ -43,6 +43,8 @@ jobs:
           cmake -S engine -B engine/build -G Ninja -DMBUS_WERROR=ON
           cmake --build engine/build
           engine/build/mbus_tests
+      - name: CPU share of every part vs stored
+        run: engine/build/mbus_cpubench --check tests/cpu.json
       - name: Engine tests under ASan and UBSan
         run: |
           cmake -S engine -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMBUS_SANITIZE=ON
@@ -72,6 +74,8 @@ jobs:
           cmake -S engine -B engine/build -DMBUS_WERROR=ON
           cmake --build engine/build --config Release --parallel
           engine/build/Release/mbus_tests.exe
+      - name: CPU use (MSVC, for information)
+        run: engine/build/Release/mbus_cpubench.exe
       - name: Plugin
         run: |
           cmake -S plugin -B plugin/build
