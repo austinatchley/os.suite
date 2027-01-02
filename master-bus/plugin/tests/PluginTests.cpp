@@ -478,6 +478,22 @@ struct Window {
     static constexpr int kFrame = 1600;
 };
 
+// A box that starts at 0 is reached without any compression, once there is a signal.
+void testZeroOnTarget() {
+    view::TargetMeter meter(view::TargetMeter::Shape::row, 0, 12, juce::Colours::white);
+    const auto fine = [&](float low, float high, float reading, bool signal) {
+        meter.setTarget(low, high);
+        meter.setSignal(signal);
+        meter.set(reading, reading);
+        return meter.zeroIsFine();
+    };
+    check(fine(0, 1, 0, true), "0 dB is on target in a box from 0 to 1");
+    check(!fine(0, 1, 0, false), "not without a signal");
+    check(!fine(0, 1, 0.6f, true), "a band that is compressed shows its reading only");
+    check(!fine(0.4f, 1.4f, 0, true), "0 dB misses a box that starts above 0");
+    check(!fine(0, 0, 0, true), "without a box there is nothing to reach");
+}
+
 void testStillWindow() {
     Window window;
     const auto next = [&] {
@@ -586,6 +602,7 @@ int main(int argc, char** argv) {
     testSecondPrepare();
     testBypassClick();
     testSwitchingBypass();
+    testZeroOnTarget();
     testStillWindow();
     testKeptPictures();
     testKeptPictureEdges();

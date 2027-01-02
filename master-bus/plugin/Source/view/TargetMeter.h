@@ -43,6 +43,9 @@ public:
     void setSignal(bool present) { signal_ = present; }
     bool onTarget() const { return hasTarget() && signal_ && peak_ >= targetLow_ && peak_ <= targetHigh_; }
 
+    // On target without moving: an empty meter next to a box looks like a miss, so the owner says it isn't.
+    bool zeroIsFine() const { return onTarget() && targetLow_ <= 0 && peak_ < 0.05f; }
+
     void paint(juce::Graphics& g) override {
         const auto track = trackArea();
         ui::drawDisplay(g, track.expanded(3));
