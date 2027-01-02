@@ -535,6 +535,42 @@ void testKeptPictures() {
     }
 }
 
+// A kept picture is a pixel larger than its part. That edge must be empty, not hold what was in memory before.
+void testKeptPictureEdges() {
+    struct Empty : juce::Component {
+        Empty() { ui::KeptPicture::of(*this); }
+    };
+    int wrong = 0;
+    for (const float scale : {1.0f, 1.25f, 1.5f, 2.0f})
+        for (int width = 30; width < 50; ++width) {
+            juce::Component window;
+            window.setSize(80, 60);
+            Empty part;
+            window.addAndMakeVisible(part);
+            part.setBounds(11, 7, width, 30);
+            part.setAlpha(0.4f);
+            juce::Image screen(juce::Image::RGB, 160, 120, true);
+            {
+                // Leaves white pixels in the memory that the kept picture is likely to get
+                std::vector<juce::Image> used;
+                for (int i = 0; i < 20; ++i) {
+                    used.emplace_back(juce::Image::ARGB,
+                                      static_cast<int>(std::ceil(scale * static_cast<float>(width))) + 1,
+                                      static_cast<int>(std::ceil(scale * 30)) + 1, false);
+                    used.back().clear(used.back().getBounds(), juce::Colours::white);
+                }
+            }
+            juce::Graphics g(screen);
+            g.addTransform(juce::AffineTransform::scale(scale));
+            window.paintEntireComponent(g, true);
+            for (int y = 0; y < screen.getHeight(); ++y)
+                for (int x = 0; x < screen.getWidth(); ++x)
+                    wrong += screen.getPixelAt(x, y).getBrightness() > 0;
+        }
+    std::printf("      %d wrong pixels\n", wrong);
+    check(wrong == 0, "nothing shows around a kept picture");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -552,6 +588,7 @@ int main(int argc, char** argv) {
     testSwitchingBypass();
     testStillWindow();
     testKeptPictures();
+    testKeptPictureEdges();
     if (argc > 1)
         for (int preset = 0; preset < 2; ++preset)
             drawEditor(juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]), preset,

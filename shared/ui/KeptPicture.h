@@ -20,7 +20,7 @@ public:
         const int height = static_cast<int>(std::ceil(scale * static_cast<float>(owner_.getHeight()))) + 1;
         const bool moved = !juce::exactlyEqual(scale, scale_) || offset != offset_;
         if (moved || image_.getWidth() != width || image_.getHeight() != height) {
-            image_ = juce::Image(juce::Image::ARGB, width, height, false);
+            image_ = juce::Image(juce::Image::ARGB, width, height, true);
             scale_ = scale;
             offset_ = offset;
             outdated_ = owner_.getLocalBounds();
