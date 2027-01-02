@@ -94,7 +94,9 @@ MasterBusEditor::Body::Body(MasterBusProcessor& owner)
         auto meter = std::make_unique<view::TargetMeter>(view::TargetMeter::Shape::row, 0.0f, kDeepestDb, col::gr);
         meter->ticks = {0, 1, 2, 4, 8, 12};
         meter->scale = compressionShare;
-        meter->setTooltip("Compression in this band, in dB. If it misses its box, use the EQ or fix the mix.");
+        meter->setTooltip(
+            "Compression in this band, in dB. The box is a guide and lights up while you are in it.\n"
+            "If it starts at 0, the band may stay still. Don't boost a band only to reach its box.");
         addAndMakeVisible(*meter);
         reductionMeters.push_back(std::move(meter));
         auto trace = std::make_unique<view::LevelTrace>(view::bandColour(band));
@@ -272,6 +274,8 @@ void MasterBusEditor::Body::paintReductionTexts(juce::Graphics& g) const {
         g.setColour(meter.onTarget() ? col::accent : col::gr);
         g.drawText(juce::String(reductionPeakDb[static_cast<size_t>(band)], 1) + " dB", line,
                    juce::Justification::centredRight);
+        if (meter.zeroIsFine())
+            ui::legend(g, "0 is OK", line.withTrimmedRight(50), col::accent, juce::Justification::centredRight, 9);
     }
 }
 
