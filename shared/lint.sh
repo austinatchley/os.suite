@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Linters and static analysis for the whole repository, the same locally as in CI (.github/workflows/lint.yml).
-#   shared/lint.sh            the fast checks: ruff, codespell, shellcheck, actionlint
+#   shared/lint.sh            the fast checks: ruff, codespell, shellcheck, actionlint, changelogs
 #   shared/lint.sh --tidy     clang-tidy and cppcheck on both engines (configures build-lint/ folders; slower)
 #   shared/lint.sh --all      both
 # The tools: pip install -r shared/lint-requirements.txt, and cppcheck from the system's packages (apt install
@@ -27,6 +27,8 @@ if [ "$fast" = 1 ]; then
   git ls-files -z '*.sh' | xargs -0 shellcheck
   step "actionlint (with shellcheck on every run: step)"
   actionlint
+  step "changelogs (every version has a section)"
+  for plugin in limiter master-bus; do bash shared/release.sh notes "$plugin" > /dev/null; done
 fi
 
 if [ "$tidy" = 1 ]; then
