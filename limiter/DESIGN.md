@@ -266,7 +266,7 @@ Stated by the developer:
 | No clipper or waveshaper in the main path | None (`softclip_os` is opt-in) | Same |
 | Dedicated second limiter for true peak | `lookahead_hann`: 4x detector with parabolic interpolation (#44), 0.5 ms Hann | Same structure |
 | Envelope that joins the big peaks; Window = minimum GR length | Sliding-max hold, auto-tracked to the LF half-period (`lf_tracked`) | Same role; AL-1's length is a user-chosen note (quarter period) |
-| Attack/release adapt per sample, tighten to avoid overs | Instant attack, one-pole release, 3-pole smoother with fixed tau per Character | **Differs.** The TP stage absorbs the smoother's lag (~2 dB at transient onsets) |
+| Attack/release adapt per sample, tighten to avoid overs | Instant attack, one-pole release, 3-pole smoother with fixed tau per Character | **Differs, on purpose.** The TP stage absorbs the smoother's lag (~2 dB at transient onsets). `cascade_capped` limits that lag and is opt-in: a blind test found no audible benefit (docs/EXPERIMENTS.md §9) |
 | Mode 2 "slope detection to anticipate peaks" | `slope_predict` detector exists, opt-in | Available, not default |
 | Correlation linking: Threshold/Min/Max/Slope | `correlation`, same four controls | Same |
 | Optimizer: inverse-limiter Lift + makeup on the release curve, coordinated with the limiter | None | **Missing** |

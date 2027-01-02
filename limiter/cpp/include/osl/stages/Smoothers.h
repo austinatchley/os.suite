@@ -122,7 +122,7 @@ struct CappedCascadeSmoother {
     void configure(double fs, double character, const SlotConfig& c) {
         coef = msCoef(CascadeSmoother::tauMs(character, c), fs);
         maxLagDb = std::max(0.0, c.get("max_lag_db", 1.0));
-        kneeDb = std::max(0.0, c.get("knee_db", 0.5));
+        kneeDb = std::clamp(c.get("knee_db", 0.5), 0.0, maxLagDb);  // any wider would turn quiet audio down
         order = std::clamp(static_cast<int>(c.get("order", 2)), 1, kMaxOrder);
     }
     void reset() {
