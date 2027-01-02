@@ -53,7 +53,8 @@ if(NOT MSVC)
 endif()
 
 add_executable(osl_tests tests/main.cpp tests/test_ceiling.cpp tests/test_config.cpp tests/test_dither.cpp tests/test_interpolator.cpp
-               tests/test_latency.cpp tests/test_offline.cpp tests/test_realtime.cpp tests/test_smoothers.cpp)
+               tests/test_latency.cpp tests/test_offline.cpp tests/test_realtime.cpp tests/test_sliding.cpp
+               tests/test_smoothers.cpp)
 target_link_libraries(osl_tests osl_core)
 target_include_directories(osl_tests SYSTEM PRIVATE third_party)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
