@@ -19,7 +19,7 @@ public:
             for (int j = 0; j < taps_; ++j)
                 weights_[phase * taps_ + j] = design.h[phase + factor_ * j];
         for (auto& channel : history_)
-            channel.assign(2 * taps_, 0.0);
+            channel.assign(int64_t{2} * taps_, 0.0);
         newest_ = 0;
     }
     void reset() {
@@ -38,7 +38,7 @@ public:
 
     // One of the newest sample's points; phase 0 is the earliest.
     double point(int channel, int phase) const {
-        const double* weight = weights_.data() + phase * taps_;
+        const double* weight = weights_.data() + ptrdiff_t{phase} * taps_;
         const double* sample = history_[channel].data() + newest_;
         // Four sums side by side, which the compiler can calculate at once
         double sums[4]{};
