@@ -54,9 +54,9 @@ struct LookaheadHannStage {
     Biquad hfFilter[2][2];
     double hfPower = 0, totalPower = 0;
     // gain state
+    double topDb = 0, topGain = 1;  // ceiling minus guard, and the same as a gain
     SlidingMin lowestGain;
-    IndexedVector<double> hann, gainHistory;
-    int gainPos = 0;
+    SlidingFir hann;
     DelayLine audio;
 
     void prepare(double fs, int, double character, const SlotConfig& c) {
@@ -70,7 +70,6 @@ struct LookaheadHannStage {
         prepareHann();
         for (auto& ring : inputDelay)
             ring.assign(detector->delay + 1, 0.0);
-        gainHistory.assign(lookahead, 1.0);
         lowestGain.prepare(lookahead);
         audio.prepare(latency());
         reset();
@@ -89,8 +88,8 @@ struct LookaheadHannStage {
             for (auto& section : hfFilter[ch])
                 section.reset();
         }
-        std::fill(gainHistory.begin(), gainHistory.end(), 1.0);
-        gainPos = inputDelayPos = 0;
+        hann.reset(1.0);
+        inputDelayPos = 0;
         previousPeak = hfPower = totalPower = 0;
         lowestGain.reset();
         audio.reset();
@@ -103,8 +102,9 @@ struct LookaheadHannStage {
         const double peak = std::max({newPeak, previousPeak, delayedInputPeak(left, right)});
         previousPeak = newPeak;
 
-        const double target = dbToGain(ceilingDb - guardDb) * dbToGain(-hfGuardDb * hfShare);
-        const double gain = smoothedGain(std::min(1.0, target / std::max(peak, 1e-12)));
+        const double target = topGainFor(ceilingDb) * dbToGain(-hfGuardDb * hfShare);
+        const double requiredGain = std::min(1.0, target / std::max(peak, 1e-12));
+        const double gain = hann.push(lowestGain.push(requiredGain, lookahead));
         audio.process(left, right);
         left *= gain;
         right *= gain;
@@ -140,14 +140,15 @@ private:
     }
 
     void prepareHann() {
-        hann.resize(lookahead);
+        std::vector<double> weights;
         double sum = 0;
         for (int i = 0; i < lookahead; ++i) {
-            hann[i] = 0.5 - 0.5 * std::cos(2 * kPi * (i + 1) / (lookahead + 1));
-            sum += hann[i];
+            weights.push_back(0.5 - 0.5 * std::cos(2 * kPi * (i + 1) / (lookahead + 1)));
+            sum += weights.back();
         }
-        for (auto& weight : hann)
+        for (auto& weight : weights)
             weight /= sum;
+        hann.prepare(weights);
     }
 
     // The part of the signal (RMS, 0..1) above the HF guard's corner.
@@ -193,13 +194,14 @@ private:
         return std::max(std::abs(inputDelay[0][inputDelayPos]), std::abs(inputDelay[1][inputDelayPos]));
     }
 
-    double smoothedGain(double requiredGain) {
-        gainPos = (gainPos + lookahead - 1) % lookahead;
-        gainHistory[gainPos] = lowestGain.push(requiredGain, lookahead);
-        double gain = 0;
-        for (int k = 0; k < lookahead; ++k)
-            gain += hann[k] * gainHistory[(gainPos + k) % lookahead];
-        return gain;
+    // The ceiling less the guard, as a gain. Only worked out when it changes, because pow() is slow.
+    double topGainFor(double ceilingDb) {
+        const double db = ceilingDb - guardDb;
+        if (db != topDb) {
+            topDb = db;
+            topGain = dbToGain(db);
+        }
+        return topGain;
     }
 };
 

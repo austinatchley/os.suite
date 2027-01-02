@@ -96,23 +96,26 @@ template <bool IsMax>
 class SlidingExtreme {
 public:
     void prepare(int maxWindow) {
-        capacity_ = maxWindow + 2;
-        index_.assign(capacity_, 0);
-        value_.assign(capacity_, 0.0);
+        int64_t capacity = 2;
+        while (capacity < static_cast<int64_t>(maxWindow) + 2)
+            capacity *= 2;
+        mask_ = capacity - 1;
+        index_.assign(capacity, 0);
+        value_.assign(capacity, 0.0);
         reset();
     }
     void reset() { head_ = tail_ = now_ = 0; }
     double push(double x, int64_t window) {
-        while (tail_ > head_ && replaces(x, value_[(tail_ - 1) % capacity_]))
+        while (tail_ > head_ && replaces(x, value_[(tail_ - 1) & mask_]))
             --tail_;
-        index_[tail_ % capacity_] = now_;
-        value_[tail_ % capacity_] = x;
+        index_[tail_ & mask_] = now_;
+        value_[tail_ & mask_] = x;
         ++tail_;
         const int64_t oldestExpired = now_ - std::max<int64_t>(window, 1);
-        while (index_[head_ % capacity_] <= oldestExpired)
+        while (index_[head_ & mask_] <= oldestExpired)
             ++head_;
         ++now_;
-        return value_[head_ % capacity_];
+        return value_[head_ & mask_];
     }
 
 private:
@@ -122,10 +125,42 @@ private:
     IndexedVector<double> value_;
     int64_t head_ = 0, tail_ = 0;  // candidates are [head, tail), positions modulo the capacity
     int64_t now_ = 0;              // samples pushed, so the state carries across blocks
-    int64_t capacity_ = 2;
+    int64_t mask_ = 1;             // the capacity, a power of two, minus 1: x & mask_ is x modulo the capacity
 };
 using SlidingMax = SlidingExtreme<true>;
 using SlidingMin = SlidingExtreme<false>;
+
+// Weighted sum of the newest samples: weights[0] belongs to the newest. Every sample is written twice, so that the
+// newest ones are always in one piece. Added up strictly in order: four sums side by side, as in Interpolator, are
+// faster, but round differently, which changed the limiter's 32-bit output in about 1 of 100 million samples.
+class SlidingFir {
+public:
+    void prepare(const std::vector<double>& weights) {
+        taps_ = static_cast<int>(weights.size());
+        weights_.items = weights;
+        history_.assign(static_cast<int64_t>(taps_) * 2, 0.0);
+        newest_ = 0;
+    }
+    // As if `value` had come in forever.
+    void reset(double value) {
+        std::fill(history_.begin(), history_.end(), value);
+        newest_ = 0;
+    }
+    double push(double x) {
+        newest_ = (newest_ == 0 ? taps_ : newest_) - 1;
+        history_[newest_] = history_[newest_ + taps_] = x;
+        const double* weight = weights_.data();
+        const double* sample = history_.data() + newest_;
+        double sum = 0;
+        for (int k = 0; k < taps_; ++k)
+            sum += weight[k] * sample[k];
+        return sum;
+    }
+
+private:
+    IndexedVector<double> weights_{1}, history_{2};  // history: newest first from newest_ on
+    int taps_ = 1, newest_ = 0;
+};
 
 // TDF-II biquad (matches scipy sosfilt), double precision.
 struct Biquad {
