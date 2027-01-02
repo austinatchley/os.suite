@@ -1,6 +1,6 @@
 // True-peak (TP) stages: hold the ceiling on the stage-1 output, sample by sample.
 #pragma once
-#include "../TpFir.h"
+#include "../Interpolator.h"
 #include "../Upsampler.h"
 #include "Stage.h"
 
@@ -43,10 +43,8 @@ struct LookaheadHannStage {
     double hfCoef = 0;
     int lookahead = 24;
     const tpfir::Design* detector = &tpfir::kShipped;
-    int tapsPerPhase = tpfir::kTaps / tpfir::kOS;
     // detector state
-    IndexedVector<double> history[2];  // ring per channel, newest at historyPos
-    int historyPos = 0;
+    Interpolator interpolator;
     // |oversampled signal| per channel: the last two points of the previous sample, then this sample's
     double magnitude[2][tpfir::kMaxOS + 2]{};
     double previousPeak = 0;
@@ -66,14 +64,12 @@ struct LookaheadHannStage {
         // fir=1: the design for the session rate (#42; 4x at 44.1 and 48 kHz, 2x from 88.2 kHz up; see
         // tools/tpfir.py), or the 48 kHz one at other rates. fir=0: the 48 kHz design at every rate.
         detector = &tpfir::designFor(std::lround(fs), c.get("fir", 1.0) > 0.5);
-        tapsPerPhase = detector->taps / detector->os;
+        interpolator.prepare(*detector);
         lookahead = std::max(2, static_cast<int>(std::lround(c.get("la_ms", 0.5) * 1e-3 * fs)));
         prepareHfGuard(fs, c);
         prepareHann();
-        for (int ch = 0; ch < 2; ++ch) {
-            history[ch].assign(tapsPerPhase, 0.0);
-            inputDelay[ch].assign(detector->delay + 1, 0.0);
-        }
+        for (auto& ring : inputDelay)
+            ring.assign(detector->delay + 1, 0.0);
         gainHistory.assign(lookahead, 1.0);
         lowestGain.prepare(lookahead);
         audio.prepare(latency());
@@ -86,15 +82,15 @@ struct LookaheadHannStage {
         interpolate = c.get("interp", 1.0) > 0.5;
     }
     void reset() {
+        interpolator.reset();
         for (int ch = 0; ch < 2; ++ch) {
-            std::fill(history[ch].begin(), history[ch].end(), 0.0);
             std::fill(inputDelay[ch].begin(), inputDelay[ch].end(), 0.0);
             std::fill(std::begin(magnitude[ch]), std::end(magnitude[ch]), 0.0);
             for (auto& section : hfFilter[ch])
                 section.reset();
         }
         std::fill(gainHistory.begin(), gainHistory.end(), 1.0);
-        historyPos = gainPos = inputDelayPos = 0;
+        gainPos = inputDelayPos = 0;
         previousPeak = hfPower = totalPower = 0;
         lowestGain.reset();
         audio.reset();
@@ -170,24 +166,14 @@ private:
 
     // True peak of the newest sample, over both channels.
     double detectPeak(double left, double right) {
-        const int factor = detector->os;
-        historyPos = (historyPos + tapsPerPhase - 1) % tapsPerPhase;
-        history[0][historyPos] = left;
-        history[1][historyPos] = right;
-
+        const int factor = interpolator.factor();
+        interpolator.push(left, right);
         double peak = 0;
-        for (int phase = 0; phase < factor; ++phase) {
-            double sumLeft = 0, sumRight = 0;
-            for (int j = 0; j < tapsPerPhase; ++j) {
-                const double tap = detector->h[phase + factor * j];
-                const int pos = (historyPos + j) % tapsPerPhase;
-                sumLeft += tap * history[0][pos];
-                sumRight += tap * history[1][pos];
+        for (int ch = 0; ch < 2; ++ch)
+            for (int phase = 0; phase < factor; ++phase) {
+                magnitude[ch][phase + 2] = std::abs(interpolator.point(ch, phase));
+                peak = std::max(peak, magnitude[ch][phase + 2]);
             }
-            magnitude[0][phase + 2] = std::abs(sumLeft);
-            magnitude[1][phase + 2] = std::abs(sumRight);
-            peak = std::max({peak, std::abs(sumLeft), std::abs(sumRight)});
-        }
         if (interpolate) {
             for (auto& points : magnitude) {
                 for (int m = 1; m <= factor; ++m)

@@ -2,7 +2,7 @@
 // integrated) and a 4x true-peak meter. No allocation after prepare().
 #pragma once
 #include "Dsp.h"
-#include "TpFir.h"
+#include "Interpolator.h"
 
 namespace osl {
 
@@ -163,40 +163,25 @@ private:
 class TruePeakMeter {
 public:
     void prepare(double fs) {
-        design_ = std::lround(fs) == tpfir::kMeter44100.rate ? &tpfir::kMeter44100 : &tpfir::kShipped;
-        tapsPerPhase_ = design_->taps / kFactor;
-        reset();
+        interpolator_.prepare(std::lround(fs) == tpfir::kMeter44100.rate ? tpfir::kMeter44100 : tpfir::kShipped);
+        held_ = 0;
     }
     void reset() {
-        for (auto& ring : history_)
-            std::fill(std::begin(ring), std::end(ring), 0.0);
-        position_ = 0;
+        interpolator_.reset();
         held_ = 0;
     }
     void push(double left, double right) {
-        position_ = (position_ + tapsPerPhase_ - 1) % tapsPerPhase_;
-        history_[0][position_] = left;
-        history_[1][position_] = right;
+        interpolator_.push(left, right);
         held_ = std::max({held_, std::abs(left), std::abs(right)});
-        for (const auto& ring : history_)
-            for (int phase = 0; phase < kFactor; ++phase) {
-                double sum = 0;
-                for (int j = 0; j < tapsPerPhase_; ++j)
-                    sum += design_->h[phase + kFactor * j] * ring[(position_ + j) % tapsPerPhase_];
-                held_ = std::max(held_, std::abs(sum));
-            }
+        for (int channel = 0; channel < 2; ++channel)
+            for (int phase = 0; phase < interpolator_.factor(); ++phase)
+                held_ = std::max(held_, std::abs(interpolator_.point(channel, phase)));
     }
     double heldDb() const { return gainToDb(std::max(held_, 1e-10)); }
     void resetHold() { held_ = 0; }
 
 private:
-    static constexpr int kFactor = tpfir::kOS;
-    static constexpr int kMaxTapsPerPhase = std::max(tpfir::kTaps, tpfir::kMeter44100.taps) / kFactor;
-
-    const tpfir::Design* design_ = &tpfir::kShipped;
-    int tapsPerPhase_ = tpfir::kTaps / kFactor;
-    double history_[2][kMaxTapsPerPhase]{};  // newest at position_
-    int position_ = 0;
+    Interpolator interpolator_;
     double held_ = 0;
 };
 

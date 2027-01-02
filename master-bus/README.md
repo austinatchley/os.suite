@@ -82,10 +82,15 @@ On Windows the programs are in `engine/build/Release`.
 
 ```bash
 engine/build/mbus_tests
+engine/build/mbus_cpubench --check tests/cpu.json
 cmake --build plugin/build --target mbus_plugin_tests
 pip install numpy scipy soundfile pytest
 python -m pytest tests
 ```
+
+`mbus_cpubench` times the engine and its parts, as a percentage of one processor core. `--rate 96000` does it at another
+sample rate. `--check` fails when a part takes a larger share of the time than is stored: after an intended change, store
+the new shares with `--write tests/cpu.json`.
 
 ## Layout
 
@@ -93,6 +98,6 @@ python -m pytest tests
 |---|---|
 | `engine/include/mbus` | The DSP. Start with `MasterBus.h` (the chain) and `Settings.h` (every value) |
 | `plugin` | The JUCE plugin around the engine, and its tests |
-| `engine/tools`, `engine/tests` | The command-line renderer and the C++ tests |
+| `engine/tools`, `engine/tests` | The command-line renderer, the CPU benchmark and the C++ tests |
 | `kit` | Measures any mix-bus plugin from the outside: a test file and its analysis |
 | `tests` | Python checks of the sound: true-peak ceiling, drums, and the kit itself |
